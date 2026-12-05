@@ -56,8 +56,9 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
 
   <!-- TARJETA PRINCIPAL DEL ARMADOR (STICKY EN ESCRITORIO) -->
   <div class="gm-mb-card">
-    <!-- SELECTOR DE MODO (2 PESTAÑAS CLARAS) -->
-    <div class="gm-mb-mode-tabs" role="tablist" aria-label="Tipo de pedido">
+    <!-- SELECTOR DE MODO (2 PESTAÑAS CLARAS CON PÍLDORA DESLIZANTE) -->
+    <div class="gm-mb-mode-tabs" data-mb-mode-tabs data-active-mode="individual-80g" role="tablist" aria-label="Tipo de pedido">
+      <span class="gm-mb-mode-slider" aria-hidden="true"></span>
       <button
         type="button"
         role="tab"
@@ -81,8 +82,9 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
       </button>
     </div>
 
-    <!-- CONTROLES EXCLUSIVOS DE MIX GRANDE (500 g a 3 kg) -->
-    <div class="gm-mb-mix-controls" data-mb-mix-controls hidden>
+    <!-- CONTROLES EXCLUSIVOS DE MIX GRANDE (ANIMACIÓN SUAVE DE ACORDEÓN) -->
+    <div class="gm-mb-mix-controls" data-mb-mix-controls aria-hidden="true">
+      <div class="gm-mb-mix-controls__clip">
       <!-- Paso 1: Tamaño del mix -->
       <div class="gm-mb-step">
         <div class="gm-mb-step-head">
@@ -145,6 +147,7 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
           Elige si tu bolsa será Dulce / Ácido o Salado (no se mezclan).
         </p>
       </div>
+      </div>
     </div>
 
     <!-- PREVISUALIZACIÓN VISUAL EN VIVO (DOYPACK 80g O KRAFT 500g+) -->
@@ -182,27 +185,31 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
     </div>
   </div>
 
-  <!-- BARRA FIJA INFERIOR EN MÓVIL CON HOJA EXPANSIBLE (BOTTOM SHEET) -->
+  <!-- BARRA FIJA INFERIOR EN MÓVIL CON HOJA EXPANSIBLE ANIMADA (BOTTOM SHEET) -->
   <div class="gm-mb-mobile-dock" data-mb-mobile-dock>
-    <!-- Hoja desplegable con el detalle de sabores seleccionados -->
+    <!-- Hoja desplegable animada con el detalle de sabores seleccionados -->
     <div
       id="gm-mb-mobile-sheet"
       class="gm-mb-mobile-sheet"
       data-mb-mobile-sheet
-      hidden
+      aria-hidden="true"
       role="region"
       aria-label="Sabores en tu bolsa actual"
     >
-      <div class="gm-mb-mobile-sheet-head">
-        <strong data-mb-sheet-title>Tu selección actual</strong>
-        <button type="button" class="gm-mb-sheet-close" data-mb-sheet-close aria-label="Ocultar detalle">
-          Ocultar
-        </button>
+      <div class="gm-mb-mobile-sheet__clip">
+        <div class="gm-mb-mobile-sheet__inner">
+          <div class="gm-mb-mobile-sheet-head">
+            <strong data-mb-sheet-title>Tu selección actual</strong>
+            <button type="button" class="gm-mb-sheet-close" data-mb-sheet-close aria-label="Ocultar detalle">
+              Ocultar
+            </button>
+          </div>
+          <ul class="gm-mb-mobile-sheet-list" data-mb-sheet-list></ul>
+          <p class="gm-mb-mobile-sheet-empty" data-mb-sheet-empty hidden>
+            Aún no agregas sabores. Toca cualquiera del catálogo para comenzar.
+          </p>
+        </div>
       </div>
-      <ul class="gm-mb-mobile-sheet-list" data-mb-sheet-list></ul>
-      <p class="gm-mb-mobile-sheet-empty" data-mb-sheet-empty hidden>
-        Aún no agregas sabores. Toca cualquiera del catálogo para comenzar.
-      </p>
     </div>
 
     <!-- Barra siempre visible en la zona del pulgar -->
@@ -342,20 +349,21 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
     flex-shrink: 0;
   }
 
-  /* Tarjeta principal sticky */
+  /* Tarjeta principal sticky flotando nítida sobre el Universo Celeste 2A */
   #mix-builder-module .gm-mb-card {
     background-color: var(--bg-surface);
     border-radius: var(--radius-xl);
-    border: var(--border-width) solid var(--border-color);
-    box-shadow: var(--shadow-md);
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 18px 42px rgba(0, 66, 98, 0.22);
     padding: 1.05rem;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.95rem;
   }
 
-  /* Pestañas de 2 modos claros */
+  /* Pestañas de 2 modos claros con píldora deslizante animada */
   #mix-builder-module .gm-mb-mode-tabs {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
@@ -365,7 +373,26 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
     border: 1px solid var(--border-color);
   }
 
+  #mix-builder-module .gm-mb-mode-slider {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc(50% - 8px);
+    border-radius: var(--radius-md);
+    background-color: var(--brand-pink-dark);
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
+    transition: transform 280ms var(--ease-out-expo);
+  }
+
+  #mix-builder-module .gm-mb-mode-tabs[data-active-mode='mix-grande'] .gm-mb-mode-slider {
+    transform: translateX(calc(100% + 6px));
+  }
+
   #mix-builder-module .gm-mb-mode-tab {
+    position: relative;
+    z-index: 1;
     min-height: 54px;
     padding: 8px 10px;
     border-radius: var(--radius-md);
@@ -378,7 +405,7 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
     justify-content: center;
     text-align: center;
     gap: 2px;
-    transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    transition: color 220ms var(--ease-out-expo);
   }
 
   #mix-builder-module .gm-mb-mode-tab strong {
@@ -396,24 +423,41 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
 
   #mix-builder-module .gm-mb-mode-tab:hover:not(.is-active) {
     color: var(--text-main);
-    background-color: rgba(255, 255, 255, 0.7);
   }
 
   #mix-builder-module .gm-mb-mode-tab.is-active {
-    background-color: var(--brand-pink-dark);
     color: #FFFFFF;
-    box-shadow: var(--shadow-sm);
   }
 
-  /* Controles de Mix Grande */
+  /* Controles de Mix Grande con acordeón animado */
   #mix-builder-module .gm-mb-mix-controls {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+    margin-top: -0.95rem;
+    transition:
+      grid-template-rows 200ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 160ms ease,
+      margin-top 200ms ease;
+  }
+
+  #mix-builder-module .gm-mb-mix-controls.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+    margin-top: 0;
+    transition:
+      grid-template-rows 300ms var(--ease-out-expo),
+      opacity 240ms var(--ease-out-expo),
+      margin-top 300ms var(--ease-out-expo);
+  }
+
+  #mix-builder-module .gm-mb-mix-controls__clip {
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
-  }
-
-  #mix-builder-module .gm-mb-mix-controls[hidden] {
-    display: none;
+    gap: 0.85rem;
   }
 
   #mix-builder-module .gm-mb-step {
@@ -801,6 +845,18 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
     border: 1px solid var(--border-color);
     font-size: 0.82rem;
     font-weight: 600;
+    animation: gm-mb-chip-pop 240ms var(--ease-spring) both;
+  }
+
+  @keyframes gm-mb-chip-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.88) translateY(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
   }
 
   #mix-builder-module .gm-doypack-quick-left {
@@ -976,6 +1032,7 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
     background-color: var(--bg-surface);
     border: 1px solid var(--border-color);
     max-width: 100%;
+    animation: gm-mb-chip-pop 240ms var(--ease-spring) both;
   }
 
   #mix-builder-module .gm-kraft-chip--warn {
@@ -1154,20 +1211,48 @@ const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
   }
 
   #mix-builder-module .gm-mb-mobile-sheet {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(12px);
     background-color: var(--bg-surface);
-    border-top: 2px solid var(--brand-pink);
+    border-top: 0 solid var(--brand-pink);
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -12px 32px rgba(28, 22, 36, 0.16);
+    transition:
+      grid-template-rows 190ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 160ms ease,
+      transform 180ms ease,
+      visibility 0s linear 190ms;
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+    border-top-width: 2px;
+    transition:
+      grid-template-rows 300ms var(--ease-out-expo),
+      opacity 220ms var(--ease-out-expo),
+      transform 280ms var(--ease-out-expo),
+      visibility 0s linear 0s;
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet__clip {
+    overflow: hidden;
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet__inner {
     padding: 0.9rem 1rem;
     max-height: 45dvh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
-  }
-
-  #mix-builder-module .gm-mb-mobile-sheet[hidden] {
-    display: none;
   }
 
   #mix-builder-module .gm-mb-mobile-sheet-head {

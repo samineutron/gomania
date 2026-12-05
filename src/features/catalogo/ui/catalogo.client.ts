@@ -99,6 +99,25 @@ function getSensoryProfile(product: ProductDTO): {
   };
 }
 
+function createStepperIconSvg(kind: 'plus' | 'minus'): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', kind === 'plus' ? 'M12 6v12M6 12h12' : 'M6 12h12');
+  svg.appendChild(path);
+  return svg;
+}
+
 function createInfoIconSvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -142,6 +161,8 @@ export function initCatalogoSection(): void {
   const retryBtn = root.querySelector<HTMLButtonElement>('[data-cat-retry]');
   const loadingGrid = root.querySelector<HTMLElement>('[data-cat-loading]');
   const productsGrid = root.querySelector<HTMLElement>('[data-cat-grid]');
+  const companionCard = root.querySelector<HTMLElement>('[data-cat-companion]');
+  const companionResetBtn = root.querySelector<HTMLButtonElement>('[data-cat-companion-reset]');
   const emptyBox = root.querySelector<HTMLElement>('[data-cat-empty]');
   const resetFiltersBtn = root.querySelector<HTMLButtonElement>('[data-cat-reset-filters]');
 
@@ -178,6 +199,8 @@ export function initCatalogoSection(): void {
     errorMessage: null,
     activeDetailProduct: null,
   };
+  let shouldAnimateGrid = true;
+  let lastModalOpener: HTMLElement | null = null;
 
   function isQuick80gMode(): boolean {
     return (
@@ -218,6 +241,7 @@ export function initCatalogoSection(): void {
       btn.textContent = TYPE_LABELS[tipo];
       btn.addEventListener('click', () => {
         state.filter = sanitizeFilterForType({ ...state.filter, tipo });
+        shouldAnimateGrid = true;
         renderTypeChips();
         renderCategoryChips();
         renderProducts();
@@ -249,6 +273,7 @@ export function initCatalogoSection(): void {
       btn.textContent = label;
       btn.addEventListener('click', () => {
         state.filter = { ...state.filter, categoria: cat };
+        shouldAnimateGrid = true;
         renderCategoryChips();
         renderProducts();
       });
@@ -361,16 +386,22 @@ export function initCatalogoSection(): void {
       detailAction.textContent = evalState.buttonLabel;
     }
 
-    detailModal.hidden = false;
+    lastModalOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    detailModal.classList.add('is-open');
     detailModal.setAttribute('aria-hidden', 'false');
-    detailClose?.focus();
+    window.requestAnimationFrame(() => detailClose?.focus());
   }
 
   function closeFlavorDetail(): void {
     if (!detailModal) return;
-    detailModal.hidden = true;
+    detailModal.classList.remove('is-open');
     detailModal.setAttribute('aria-hidden', 'true');
     state.activeDetailProduct = null;
+    if (lastModalOpener && document.contains(lastModalOpener)) {
+      lastModalOpener.focus();
+      lastModalOpener = null;
+    }
   }
 
   function createProductCard(product: ProductDTO): HTMLElement {
@@ -504,7 +535,7 @@ export function initCatalogoSection(): void {
         const decBtn = document.createElement('button');
         decBtn.type = 'button';
         decBtn.className = 'gm-cat-stepper-btn';
-        decBtn.textContent = '−';
+        decBtn.appendChild(createStepperIconSvg('minus'));
         decBtn.setAttribute('aria-label', `Restar una bolsita de ${product.nombre}`);
         decBtn.addEventListener('click', () => {
           eventBus.emit('catalogo:cantidad80gCambiada', { productId: product.id, delta: -1 });
@@ -517,7 +548,7 @@ export function initCatalogoSection(): void {
         const incBtn = document.createElement('button');
         incBtn.type = 'button';
         incBtn.className = 'gm-cat-stepper-btn';
-        incBtn.textContent = '+';
+        incBtn.appendChild(createStepperIconSvg('plus'));
         incBtn.disabled = quickQty >= maxQty;
         incBtn.setAttribute('aria-label', `Sumar una bolsita de ${product.nombre}`);
         incBtn.addEventListener('click', () => {
@@ -615,6 +646,7 @@ export function initCatalogoSection(): void {
     if (visibleProducts.length === 0) {
       productsGrid.hidden = true;
       productsGrid.innerHTML = '';
+      if (companionCard) companionCard.hidden = true;
       emptyBox.hidden = false;
       return;
     }
@@ -623,11 +655,33 @@ export function initCatalogoSection(): void {
     productsGrid.hidden = false;
     productsGrid.innerHTML = '';
 
+    const animateNow = shouldAnimateGrid;
+    shouldAnimateGrid = false;
+
     const fragment = document.createDocumentFragment();
-    visibleProducts.forEach((product) => {
-      fragment.appendChild(createProductCard(product));
+    visibleProducts.forEach((product, idx) => {
+      const card = createProductCard(product);
+      if (animateNow) {
+        card.classList.add('gm-cat-card--enter');
+        card.style.setProperty('--stagger-idx', String(Math.min(idx, 6)));
+      }
+      fragment.appendChild(card);
     });
     productsGrid.appendChild(fragment);
+
+    // Si hay <= 3 sabores visibles y hay algún filtro activo, mostramos la tarjeta compañera con Mascota A
+    if (companionCard) {
+      const hasActiveFilter =
+        state.filter.tipo !== 'todos' ||
+        state.filter.categoria !== 'todas' ||
+        state.filter.query.trim().length > 0 ||
+        state.hideIncompatible;
+      companionCard.hidden = !(
+        visibleProducts.length <= 3 &&
+        hasActiveFilter &&
+        state.allProducts.length > visibleProducts.length
+      );
+    }
   }
 
   async function loadInventory(): Promise<void> {
@@ -645,6 +699,7 @@ export function initCatalogoSection(): void {
   function resetAllFilters(): void {
     state.filter = { query: '', tipo: 'todos', categoria: 'todas' };
     state.hideIncompatible = false;
+    shouldAnimateGrid = true;
     if (searchInput) searchInput.value = '';
     if (clearSearchBtn) clearSearchBtn.hidden = true;
     if (hideIncompatibleInput) hideIncompatibleInput.checked = false;
@@ -655,6 +710,7 @@ export function initCatalogoSection(): void {
 
   searchInput.addEventListener('input', () => {
     state.filter = { ...state.filter, query: searchInput.value };
+    shouldAnimateGrid = true;
     if (clearSearchBtn) clearSearchBtn.hidden = searchInput.value.trim().length === 0;
     renderProducts();
   });
@@ -662,6 +718,7 @@ export function initCatalogoSection(): void {
   clearSearchBtn?.addEventListener('click', () => {
     searchInput.value = '';
     state.filter = { ...state.filter, query: '' };
+    shouldAnimateGrid = true;
     clearSearchBtn.hidden = true;
     searchInput.focus();
     renderProducts();
@@ -669,10 +726,12 @@ export function initCatalogoSection(): void {
 
   hideIncompatibleInput?.addEventListener('change', () => {
     state.hideIncompatible = hideIncompatibleInput.checked;
+    shouldAnimateGrid = true;
     renderProducts();
   });
 
   resetFiltersBtn?.addEventListener('click', resetAllFilters);
+  companionResetBtn?.addEventListener('click', resetAllFilters);
   retryBtn?.addEventListener('click', () => {
     void loadInventory();
   });

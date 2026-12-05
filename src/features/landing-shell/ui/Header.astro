@@ -2,19 +2,18 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Renderiza el Header fijo en pantalla (`position: fixed`) sincronizado con
- * el tema activo (`--bg-header` y `--text-on-header` de `tokens.css`):
- * - Izquierda: logotipo horizontal oficial a color con acabado sticker +
- *   fallback con el isotipo favorito "A" (`BrandMarkA`).
- * - Centro: navegación principal (`Inicio`, `Arma tu bolsa`, `Catálogo`,
- *   `Historia`, `Contacto`).
- * - Derecha: botón de carrito accesible (con contador sincronizado por
- *   `EventBus`) + menú hamburguesa móvil.
+ * Renderiza el Header fijo en pantalla (`position: fixed`) con el degradado
+ * vibrante oficial Rosado GoManía ↔ Celeste GoManía (`--bg-header`, Opción 1A):
+ * - Izquierda: logotipo horizontal oficial a color con acabado sticker blanco
+ *   que resalta sobre el degradado + fallback con `BrandMarkA`.
+ * - Centro: navegación principal en blanco con píldora translúcida animada.
+ * - Derecha: botón de carrito Cacao Oscuro con badge AA+ y menú hamburguesa
+ *   móvil animado (morph fluido de 3 líneas a `X` + cortina `grid-template-rows`
+ *   con entrada escalonada de los enlaces).
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - Altura del header fijo: variable `--gm-header-height` en `<style>`.
- * - Enlaces de navegación: `NAV_ITEMS` en `src/features/landing-shell/logic/landing-helpers.ts`.
- * - Logo definitivo: `BRAND_CONFIG.logoHorizontalUrl` en `src/shared/config.ts`.
+ * - Degradado del navbar en `--gm-navbar-gradient` dentro de `src/shared/tokens.css`.
+ * - Enlaces de navegación en `src/features/landing-shell/logic/landing-helpers.ts`.
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Lee `BRAND_CONFIG` desde `src/shared/config.ts`.
@@ -29,7 +28,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
 
 <header class="gm-header" data-landing-header>
   <div class="gm-container gm-header__inner">
-    <!-- BLOQUE 1 (IZQUIERDA): LOGO HORIZONTAL OFICIAL + FALLBACK CON MASCOTA A -->
+    <!-- BLOQUE 1 (IZQUIERDA): LOGO HORIZONTAL STICKER -->
     <a href="#inicio" class="gm-header__brand" aria-label={`Ir al inicio de ${BRAND_CONFIG.name}`}>
       <img
         src={BRAND_CONFIG.logoHorizontalUrl}
@@ -42,7 +41,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
       />
 
       <span class="gm-header__logo-fallback" data-brand-logo-fallback hidden aria-hidden="true">
-        <BrandMarkA variant="pink" size={38} />
+        <BrandMarkA variant="white" size={38} />
         <span class="gm-header__fallback-wordmark">GoManía</span>
       </span>
     </a>
@@ -60,7 +59,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
       </ul>
     </nav>
 
-    <!-- BLOQUE 3 (DERECHA): CARRITO ACCESIBLE + MENÚ MÓVIL -->
+    <!-- BLOQUE 3 (DERECHA): CARRITO + HAMBURGUESA ANIMADA MÓVIL -->
     <div class="gm-header__actions">
       <button
         type="button"
@@ -100,56 +99,42 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
         aria-controls="gm-mobile-nav"
         data-menu-toggle
       >
-        <svg
-          class="gm-menu-toggle__icon gm-menu-toggle__icon--open"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.3"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <line x1="4" y1="7" x2="20" y2="7" />
-          <line x1="4" y1="12" x2="20" y2="12" />
-          <line x1="4" y1="17" x2="20" y2="17" />
-        </svg>
-        <svg
-          class="gm-menu-toggle__icon gm-menu-toggle__icon--close"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.3"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <line x1="6" y1="6" x2="18" y2="18" />
-          <line x1="18" y1="6" x2="6" y2="18" />
-        </svg>
+        <span class="gm-menu-toggle__bars" aria-hidden="true">
+          <span class="gm-menu-toggle__bar gm-menu-toggle__bar--top"></span>
+          <span class="gm-menu-toggle__bar gm-menu-toggle__bar--mid"></span>
+          <span class="gm-menu-toggle__bar gm-menu-toggle__bar--bot"></span>
+        </span>
       </button>
     </div>
   </div>
 
-  <!-- PANEL DESPLEGABLE MÓVIL ACCESIBLE -->
+  <!-- PANEL DESPLEGABLE MÓVIL CON ANIMACIÓN SUAVE (SIN CORTE BRUSCO) -->
   <nav
     id="gm-mobile-nav"
     class="gm-mobile-nav"
     aria-label="Navegación móvil"
-    hidden
+    aria-hidden="true"
     data-mobile-nav
   >
-    <ul class="gm-container gm-mobile-nav__list">
-      {NAV_ITEMS.map((item) => (
-        <li>
-          <a href={item.href} class="gm-mobile-nav__link" data-mobile-nav-link>
-            {item.label}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="gm-mobile-nav__clip">
+      <ul class="gm-container gm-mobile-nav__list">
+        {NAV_ITEMS.map((item, idx) => (
+          <li style={`--gm-nav-idx: ${idx};`}>
+            <a
+              href={item.href}
+              class="gm-mobile-nav__link"
+              tabindex="-1"
+              data-mobile-nav-link
+            >
+              <span>{item.label}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   </nav>
 </header>
 
@@ -184,14 +169,14 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
       }
     }
 
-    // --- 2. Sombra sutil al hacer scroll ---
+    // --- 2. Elevación sutil al hacer scroll ---
     const onScroll = (): void => {
       headerRoot.classList.toggle('is-scrolled', window.scrollY > 16);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    // --- 3. Menú móvil hamburguesa accesible ---
+    // --- 3. Menú móvil hamburguesa animado (cancelable, accesible por teclado) ---
     const menuToggle = headerRoot.querySelector<HTMLButtonElement>('[data-menu-toggle]');
     const mobileNav = headerRoot.querySelector<HTMLElement>('[data-mobile-nav]');
     const mobileLinks = headerRoot.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-link]');
@@ -203,7 +188,11 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
         'aria-label',
         isOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
       );
-      mobileNav.hidden = !isOpen;
+      mobileNav.classList.toggle('is-open', isOpen);
+      mobileNav.setAttribute('aria-hidden', String(!isOpen));
+      mobileLinks.forEach((link) => {
+        link.tabIndex = isOpen ? 0 : -1;
+      });
     };
 
     if (menuToggle && mobileNav) {
@@ -214,6 +203,16 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
 
       mobileLinks.forEach((link) => {
         link.addEventListener('click', () => setMenuOpen(false));
+      });
+
+      document.addEventListener('click', (event: MouseEvent) => {
+        if (
+          menuToggle.getAttribute('aria-expanded') === 'true' &&
+          event.target instanceof Node &&
+          !headerRoot.contains(event.target)
+        ) {
+          setMenuOpen(false);
+        }
       });
 
       document.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -264,7 +263,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     scroll-padding-top: var(--gm-header-height);
   }
 
-  /* Barra superior fija sincronizada con los tokens del tema activo */
+  /* Barra superior fija con degradado vibrante Rosado ↔ Celeste (Opción 1A) */
   .gm-header {
     position: fixed;
     top: 0;
@@ -272,16 +271,15 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     right: 0;
     width: 100%;
     z-index: var(--z-header, 40);
-    background-color: var(--bg-header);
+    background: var(--bg-header);
     color: var(--text-on-header);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid color-mix(in srgb, var(--brand-pink) 16%, transparent);
-    transition: box-shadow var(--transition-base), background-color var(--transition-base);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.26);
+    box-shadow: 0 4px 18px rgba(28, 22, 36, 0.12);
+    transition: box-shadow var(--transition-base);
   }
 
   .gm-header.is-scrolled {
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 10px 30px rgba(28, 22, 36, 0.20);
   }
 
   .gm-header__inner {
@@ -305,14 +303,15 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
   }
 
   .gm-header__brand:hover {
-    transform: scale(1.02);
+    transform: scale(1.03) rotate(-1deg);
   }
 
   .gm-header__logo-img {
     display: block;
-    height: 44px;
+    height: 46px;
     width: auto;
     object-fit: contain;
+    filter: drop-shadow(0 3px 8px rgba(28, 22, 36, 0.14));
   }
 
   .gm-header__logo-fallback {
@@ -357,17 +356,19 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     color: var(--text-on-header);
     font-weight: 700;
     font-size: var(--text-sm);
-    transition: background-color var(--transition-fast), color var(--transition-fast);
+    text-shadow: 0 1px 2px rgba(28, 22, 36, 0.14);
+    transition:
+      background-color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .gm-header__nav-link:hover {
-    background-color: color-mix(in srgb, var(--brand-pink) 12%, transparent);
-    color: var(--brand-pink-dark);
+    background-color: rgba(255, 255, 255, 0.24);
+    transform: translateY(-1px);
   }
 
-  :global(:root[data-theme="impacto-rosado"]) .gm-header__nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.22);
-    color: #FFFFFF;
+  .gm-header__nav-link:active {
+    transform: scale(0.97);
   }
 
   .gm-header__actions {
@@ -376,7 +377,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     gap: var(--space-2);
   }
 
-  /* Botón de carrito de alto contraste (AA+) */
+  /* Botón de carrito Cacao Oscuro de alto contraste sobre el degradado */
   .gm-cart-btn {
     position: relative;
     display: inline-flex;
@@ -384,27 +385,27 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     gap: var(--space-2);
     min-height: var(--touch-min);
     padding: var(--space-2) var(--space-3);
-    border: 1.5px solid transparent;
+    border: 2px solid rgba(255, 255, 255, 0.72);
     border-radius: var(--radius-pill);
     background-color: var(--cta-primary);
     color: var(--cta-primary-text);
     font-weight: 700;
     font-size: var(--text-sm);
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 6px 18px rgba(28, 22, 36, 0.22);
     transition:
       background-color var(--transition-fast),
-      box-shadow var(--transition-fast),
-      transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      border-color var(--transition-fast),
+      transform 220ms var(--ease-spring);
   }
 
   .gm-cart-btn:hover {
-    background-color: var(--cta-primary-hover);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-1px);
+    background-color: var(--brand-sky-deep);
+    border-color: #FFFFFF;
+    transform: translateY(-1px) scale(1.02);
   }
 
   .gm-cart-btn:active {
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
 
   .gm-cart-btn.is-halo-pop::after {
@@ -412,9 +413,9 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     position: absolute;
     inset: -3px;
     border-radius: inherit;
-    border: 2px solid var(--brand-pink);
+    border: 2px solid #FFFFFF;
     pointer-events: none;
-    animation: gm-cart-halo 620ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: gm-cart-halo 620ms var(--ease-out-expo);
   }
 
   @keyframes gm-cart-halo {
@@ -432,7 +433,6 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     display: none;
   }
 
-  /* Badge con contraste AA+ (#C2224B sobre blanco = 5.9:1) */
   .gm-cart-btn__badge {
     display: inline-flex;
     align-items: center;
@@ -444,20 +444,20 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     background-color: var(--brand-pink-dark);
     color: #FFFFFF;
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 800;
   }
 
   .gm-cart-btn__badge.is-pop {
-    animation: gm-badge-pop 280ms ease;
+    animation: gm-badge-pop 300ms var(--ease-spring);
   }
 
   @keyframes gm-badge-pop {
     0% { transform: scale(1); }
-    50% { transform: scale(1.24); }
+    45% { transform: scale(1.3); }
     100% { transform: scale(1); }
   }
 
-  /* Botón hamburguesa móvil (>= 44x44px) */
+  /* Botón hamburguesa móvil con morph animado de 3 líneas a X */
   .gm-menu-toggle {
     display: inline-flex;
     align-items: center;
@@ -465,30 +465,94 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     width: var(--touch-min);
     height: var(--touch-min);
     padding: 0;
-    border: 1.5px solid color-mix(in srgb, var(--text-on-header) 22%, transparent);
+    border: 2px solid rgba(255, 255, 255, 0.65);
     border-radius: var(--radius-md);
-    background-color: color-mix(in srgb, var(--text-on-header) 6%, transparent);
-    color: var(--text-on-header);
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
   }
 
-  .gm-menu-toggle__icon--close {
-    display: none;
+  .gm-menu-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.30);
   }
 
-  .gm-menu-toggle[aria-expanded='true'] .gm-menu-toggle__icon--open {
-    display: none;
+  .gm-menu-toggle:active {
+    transform: scale(0.94);
   }
 
-  .gm-menu-toggle[aria-expanded='true'] .gm-menu-toggle__icon--close {
+  .gm-menu-toggle__bars {
+    position: relative;
+    width: 20px;
+    height: 15px;
     display: block;
   }
 
-  /* Menú desplegable móvil */
+  .gm-menu-toggle__bar {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2.5px;
+    border-radius: 999px;
+    background-color: currentColor;
+    transform-origin: center;
+    transition:
+      transform 240ms var(--ease-out-expo),
+      opacity 160ms ease,
+      top 240ms var(--ease-out-expo);
+  }
+
+  .gm-menu-toggle__bar--top { top: 0; }
+  .gm-menu-toggle__bar--mid { top: 6px; }
+  .gm-menu-toggle__bar--bot { top: 12px; }
+
+  .gm-menu-toggle[aria-expanded='true'] .gm-menu-toggle__bar--top {
+    top: 6px;
+    transform: rotate(45deg);
+  }
+
+  .gm-menu-toggle[aria-expanded='true'] .gm-menu-toggle__bar--mid {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+
+  .gm-menu-toggle[aria-expanded='true'] .gm-menu-toggle__bar--bot {
+    top: 6px;
+    transform: rotate(-45deg);
+  }
+
+  /* Menú desplegable móvil animado con grid-template-rows (salida más rápida que entrada) */
   .gm-mobile-nav {
-    background-color: var(--bg-surface);
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    background-color: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     color: var(--text-main);
-    border-top: 1px solid var(--border-color);
-    box-shadow: var(--shadow-md);
+    border-bottom: 0 solid var(--border-color);
+    box-shadow: 0 16px 36px rgba(28, 22, 36, 0.16);
+    transition:
+      grid-template-rows 190ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 160ms ease,
+      visibility 0s linear 190ms;
+  }
+
+  .gm-mobile-nav.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    border-bottom-width: 1px;
+    transition:
+      grid-template-rows 300ms var(--ease-out-expo),
+      opacity 240ms var(--ease-out-expo),
+      visibility 0s linear 0s;
+  }
+
+  .gm-mobile-nav__clip {
+    overflow: hidden;
   }
 
   .gm-mobile-nav__list {
@@ -496,23 +560,43 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     margin: 0;
     padding-block: var(--space-3);
     display: grid;
-    gap: var(--space-1);
+    gap: 4px;
+  }
+
+  .gm-mobile-nav__list li {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity 160ms ease,
+      transform 180ms ease;
+  }
+
+  .gm-mobile-nav.is-open .gm-mobile-nav__list li {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 260ms var(--ease-out-expo) calc(var(--gm-nav-idx, 0) * 32ms + 50ms),
+      transform 300ms var(--ease-out-expo) calc(var(--gm-nav-idx, 0) * 32ms + 50ms);
   }
 
   .gm-mobile-nav__link {
     display: flex;
     align-items: center;
-    min-height: var(--touch-min);
-    padding-inline: var(--space-3);
+    justify-content: space-between;
+    min-height: 46px;
+    padding-inline: var(--space-4);
     border-radius: var(--radius-md);
     color: var(--text-main);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
     font-weight: 700;
-    transition: background-color var(--transition-fast), color var(--transition-fast);
+    transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
   }
 
   .gm-mobile-nav__link:hover {
     background-color: var(--brand-pink-soft);
     color: var(--brand-pink-dark);
+    transform: translateX(3px);
   }
 
   @media (min-width: 480px) {

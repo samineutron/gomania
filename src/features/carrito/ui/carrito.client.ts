@@ -460,7 +460,7 @@ function renderCartItemCard(
             data-uid="${safeUid}"
             aria-label="Restar una bolsa de ${escapeHtml(title)}"
             ${quantity <= 1 ? 'disabled' : ''}
-          >−</button>
+          ><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
           <span class="gm-cart-qty-value" aria-live="polite">${quantity}</span>
           <button
             type="button"
@@ -468,7 +468,7 @@ function renderCartItemCard(
             data-action="qty-inc"
             data-uid="${safeUid}"
             aria-label="Sumar una bolsa de ${escapeHtml(title)}"
-          >+</button>
+          ><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
         </div>
 
         <div class="gm-cart-item-btns">

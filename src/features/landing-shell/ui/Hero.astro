@@ -36,10 +36,7 @@ import Pouch3DViewer from './Pouch3DViewer.astro';
     <!-- CAPA 0: Patrón line-art sutil de dulces inspirado en el empaque físico -->
     <div class="gm-hero__pattern" aria-hidden="true"></div>
 
-    <!-- CAPA 1: Halo luminoso celeste y rosado detrás del envase 3D flotante -->
-    <div class="gm-hero__glow" aria-hidden="true"></div>
-
-    <!-- CAPA 2: Contenido principal en 2 columnas -->
+    <!-- CAPA 1: Contenido principal en 2 columnas -->
     <div class="gm-container gm-hero__grid">
       <!-- COLUMNA IZQUIERDA: TITULAR, VALOR Y CTAs DIRECTOS -->
       <div class="gm-hero__content">
@@ -117,8 +114,8 @@ import Pouch3DViewer from './Pouch3DViewer.astro';
     </div>
   </div>
 
-  <!-- Separador festoneado tipo toldo de dulcería (inspirado en el paquete real) -->
-  <AwningDivider topColor="var(--bg-hero)" bottomColor="var(--bg-canvas)" height={26} />
+  <!-- Separador festoneado tipo toldo de dulcería conectando Hero Rosado con Pedido Celeste -->
+  <AwningDivider topColor="#E63D65" bottomColor="#009EE0" height={28} />
 </div>
 
 <style>
@@ -155,24 +152,6 @@ import Pouch3DViewer from './Pouch3DViewer.astro';
     pointer-events: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 38c-6-8-18-4-16 6 2 8 12 8 16 2 4 6 14 6 16-2 2-10-10-14-16-6Z'/%3E%3Ccircle cx='122' cy='34' r='11'/%3E%3Ccircle cx='122' cy='34' r='4.5'/%3E%3Cpath d='M92 98c-10-6-4-20 8-18 6 1 8-6 15-7 10-1 14 9 9 18-5 9-20 13-32 7Z'/%3E%3Cellipse cx='36' cy='124' rx='14' ry='8' transform='rotate(-22 36 124)'/%3E%3Cpath d='M134 128c-5-6-13-2-13 5 0 6 9 10 13 13 4-3 13-7 13-13 0-7-8-11-13-5Z'/%3E%3C/svg%3E");
     background-size: 160px 160px;
-  }
-
-  /* Halo celeste del PDF detrás de la bolsa 3D para darle profundidad editorial */
-  .gm-hero__glow {
-    position: absolute;
-    right: -8%;
-    top: 18%;
-    width: min(560px, 85vw);
-    height: min(560px, 85vw);
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      rgba(0, 174, 239, 0.36) 0%,
-      rgba(255, 255, 255, 0.16) 44%,
-      transparent 72%
-    );
-    z-index: 0;
-    pointer-events: none;
   }
 
   .gm-hero__grid {

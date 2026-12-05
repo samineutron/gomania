@@ -114,6 +114,7 @@ export function initMixBuilderSection(): void {
   root.dataset.initialized = 'true';
 
   // Pestañas de modo y controles de Mix Grande
+  const modeTabsWrap = root.querySelector<HTMLElement>('[data-mb-mode-tabs]');
   const modeTabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mb-mode]'));
   const mixControlsWrap = root.querySelector<HTMLElement>('[data-mb-mix-controls]');
   const tierButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mb-tier]'));
@@ -251,6 +252,10 @@ export function initMixBuilderSection(): void {
   }
 
   function renderModeTabs(): void {
+    if (modeTabsWrap) {
+      modeTabsWrap.dataset.activeMode = state.mode;
+    }
+
     for (const tab of modeTabs) {
       const tabMode = tab.dataset.mbMode as BuilderMode | undefined;
       const isActive = tabMode === state.mode;
@@ -259,7 +264,9 @@ export function initMixBuilderSection(): void {
     }
 
     if (mixControlsWrap) {
-      mixControlsWrap.hidden = state.mode !== 'mix-grande';
+      const isMix = state.mode === 'mix-grande';
+      mixControlsWrap.classList.toggle('is-open', isMix);
+      mixControlsWrap.setAttribute('aria-hidden', String(!isMix));
     }
   }
 
@@ -571,7 +578,8 @@ export function initMixBuilderSection(): void {
   function renderMobileSheet(): void {
     if (!mobileSheet || !mobileSheetList || !mobileSheetEmpty || !mobileToggleBtn) return;
 
-    mobileSheet.hidden = !state.mobileSheetOpen;
+    mobileSheet.classList.toggle('is-open', state.mobileSheetOpen);
+    mobileSheet.setAttribute('aria-hidden', String(!state.mobileSheetOpen));
     mobileToggleBtn.setAttribute('aria-expanded', String(state.mobileSheetOpen));
 
     const is80gBatch = state.mode === 'individual-80g' && state.editingUid === null;

@@ -105,9 +105,16 @@
   --z-drawer: 80;
   --z-modal: 100;
 
-  /* Transiciones suaves (curvas exponenciales ease-out) */
-  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Transiciones "Gomita Ágil" (llegada exponencial suave, salida más rápida) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-fast: 160ms var(--ease-out-expo);
+  --transition-base: 260ms var(--ease-out-expo);
+  --transition-exit: 180ms cubic-bezier(0.4, 0, 1, 1);
+
+  /* Degradados de marca oficiales (PDF Rosado #F95377 ↔ Celeste #00AEEF) */
+  --gm-navbar-gradient: linear-gradient(96deg, #F95377 0%, #DF4B8A 46%, #00AEEF 100%);
+  --gm-sky-stage-gradient: radial-gradient(circle at 22% 16%, #24BDF8 0%, #009EE0 48%, #0082BA 100%);
 
   /* Tamaño táctil mínimo accesible en móviles (zona del pulgar) */
   --touch-min: 44px;
@@ -130,7 +137,7 @@
   --bg-canvas: #FFF9FB;
   --bg-surface: #FFFFFF;
   --bg-soft: #FFF0F5;
-  --bg-header: rgba(255, 250, 252, 0.92);
+  --bg-header: var(--gm-navbar-gradient);
   --bg-hero: #F95377;
   --bg-footer: #1C1624;
 
@@ -141,7 +148,7 @@
   --text-main: #1C1624;
   --text-muted: #5C5266;
   --text-on-brand: #FFFFFF;
-  --text-on-header: #1C1624;
+  --text-on-header: #FFFFFF;
 
   --border-color: #F2DCE4;
   --border-subtle: var(--border-color);

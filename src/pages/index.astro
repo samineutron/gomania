@@ -3,21 +3,24 @@
  * ============================================================================
  * QUÉ HACE:
  * Página principal de GoManía SpA (Composition Root). Ensambla los módulos
- * independientes y unifica `#armador-mix` y `#catalogo` dentro de una mesa de
- * trabajo responsiva (`sticky` en escritorio, apilada + barra expansible en
- * móvil) para armar bolsas mientras se exploran los sabores en vivo.
+ * independientes y envuelve `#armador-mix` + `#catalogo` en el escenario
+ * **Universo Celeste GoManía (Opción 2A)**: fondo celeste oficial del PDF con
+ * patrón line-art de dulcería, siluetas flotantes animadas en CSS puro y
+ * separadores festoneados conectando Hero (Rosado) → Pedido (Celeste) → Historia.
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - Orden de secciones principales o anchos del layout de compra en `<style>`.
+ * - Orden de secciones principales o colores de transición de los toldos.
  * - Nunca escribas lógica de negocio aquí; toda lógica vive en `src/features/`.
  *
  * CON QUÉ MÓDULO CONECTA:
- * - Usa `src/layouts/BaseLayout.astro`.
+ * - Usa `src/layouts/BaseLayout.astro`, `AwningDivider.astro` y `BrandMarkA.astro`.
  * - Monta: `landing-shell`, `mix-builder`, `catalogo`, `carrito` y
  *   `checkout-whatsapp`.
  * ============================================================================
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import AwningDivider from '../shared/AwningDivider.astro';
+import BrandMarkA from '../shared/BrandMarkA.astro';
 import Header from '../features/landing-shell/ui/Header.astro';
 import Hero from '../features/landing-shell/ui/Hero.astro';
 import QuienesSomos from '../features/landing-shell/ui/QuienesSomos.astro';
@@ -30,19 +33,49 @@ import CheckoutModal from '../features/checkout-whatsapp/ui/CheckoutModal.astro'
 ---
 
 <BaseLayout>
-  <!-- SLOT 1: HEADER -->
+  <!-- SLOT 1: HEADER DEGRADADO 1A -->
   <div id="slot-header" class="gm-module-slot" data-module="landing-shell:header">
     <Header />
   </div>
 
   <main id="contenido-principal">
-    <!-- SLOT 2: HERO / PORTADA -->
+    <!-- SLOT 2: HERO / PORTADA ROSADO GOMANÍA -->
     <section id="inicio" class="gm-module-slot" data-module="landing-shell:hero">
       <Hero />
     </section>
 
-    <!-- SLOTS 3 Y 4 UNIFICADOS: MESA DE ARMADO STICKY + CATÁLOGO EN VIVO -->
+    <!-- SLOTS 3 Y 4 UNIFICADOS: UNIVERSO CELESTE GOMANÍA (OPCIÓN 2A) -->
     <div class="gm-shop-workbench">
+      <!-- Capa decorativa aislada (overflow: hidden aquí para NO romper position: sticky) -->
+      <div class="gm-shop-workbench__bg" aria-hidden="true">
+        <div class="gm-shop-workbench__pattern"></div>
+        <div class="gm-shop-workbench__glow gm-shop-workbench__glow--a"></div>
+        <div class="gm-shop-workbench__glow gm-shop-workbench__glow--b"></div>
+
+        <!-- Elementos dulces flotantes animados en CSS puro -->
+        <svg class="gm-float-candy gm-float-candy--1" viewBox="0 0 80 80" width="76" height="76" fill="none">
+          <circle cx="40" cy="40" r="28" stroke="#FFFFFF" stroke-width="11" stroke-opacity="0.22" />
+          <path d="M24 26 A22 22 0 0 1 56 26" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-opacity="0.45" />
+        </svg>
+
+        <svg class="gm-float-candy gm-float-candy--2" viewBox="0 0 90 64" width="82" height="58" fill="none">
+          <path d="M18 36 C10 22 22 8 38 11 C49 13 54 4 68 6 C82 8 88 24 79 40 C70 55 44 60 28 53 C21 50 20 42 18 36 Z" fill="#FFFFFF" fill-opacity="0.18" />
+          <path d="M65 18 C70 25 66 36 55 42" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-opacity="0.48" />
+        </svg>
+
+        <svg class="gm-float-candy gm-float-candy--3" viewBox="0 0 72 72" width="66" height="66" fill="none">
+          <path d="M36 58 C12 42 14 18 36 31 C58 18 60 42 36 58 Z" fill="#FFFFFF" fill-opacity="0.17" />
+        </svg>
+
+        <svg class="gm-float-candy gm-float-candy--4" viewBox="0 0 88 52" width="80" height="48" fill="none">
+          <path d="M24 10 C34 10 38 17 44 17 C50 17 54 10 64 10 C75 10 82 17 82 26 C82 35 75 42 64 42 C54 42 50 35 44 35 C38 35 34 42 24 42 C13 42 6 35 6 26 C6 17 13 10 24 10 Z" fill="#FFFFFF" fill-opacity="0.16" />
+        </svg>
+
+        <div class="gm-float-candy gm-float-candy--5">
+          <BrandMarkA variant="white" size={68} />
+        </div>
+      </div>
+
       <div class="gm-container gm-shop-workbench__head" data-reveal>
         <h2 class="gm-shop-workbench__title">Haz tu pedido a tu pinta</h2>
         <p class="gm-shop-workbench__lead">
@@ -69,6 +102,9 @@ import CheckoutModal from '../features/checkout-whatsapp/ui/CheckoutModal.astro'
         </section>
       </div>
     </div>
+
+    <!-- Transición festoneada desde el bloque Celeste hacia Quiénes Somos -->
+    <AwningDivider topColor="#0082BA" bottomColor="var(--bg-soft)" height={26} />
 
     <!-- SLOT 5: QUIÉNES SOMOS — HISTORIA USM -->
     <section id="quienes-somos" class="gm-module-slot" data-module="landing-shell:quienes-somos">
@@ -98,13 +134,120 @@ import CheckoutModal from '../features/checkout-whatsapp/ui/CheckoutModal.astro'
 </BaseLayout>
 
 <style>
+  /* Universo Celeste GoManía (Opción 2A) hermano del Hero Rosado */
   .gm-shop-workbench {
-    background-color: var(--bg-canvas);
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(
+      180deg,
+      #009EE0 0%,
+      #00AEEF 28%,
+      #0096D6 74%,
+      #0082BA 100%
+    );
     padding-top: var(--space-10);
     padding-bottom: var(--space-16);
   }
 
+  .gm-shop-workbench__bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Mismo patrón line-art de dulcería del Hero para continuidad de marca */
+  .gm-shop-workbench__pattern {
+    position: absolute;
+    inset: 0;
+    opacity: 0.14;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 38c-6-8-18-4-16 6 2 8 12 8 16 2 4 6 14 6 16-2 2-10-10-14-16-6Z'/%3E%3Ccircle cx='122' cy='34' r='11'/%3E%3Ccircle cx='122' cy='34' r='4.5'/%3E%3Cpath d='M92 98c-10-6-4-20 8-18 6 1 8-6 15-7 10-1 14 9 9 18-5 9-20 13-32 7Z'/%3E%3Cellipse cx='36' cy='124' rx='14' ry='8' transform='rotate(-22 36 124)'/%3E%3Cpath d='M134 128c-5-6-13-2-13 5 0 6 9 10 13 13 4-3 13-7 13-13 0-7-8-11-13-5Z'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+
+  .gm-shop-workbench__glow {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .gm-shop-workbench__glow--a {
+    top: -120px;
+    right: -120px;
+    width: 480px;
+    height: 480px;
+    background: radial-gradient(circle, rgba(249, 83, 119, 0.24) 0%, transparent 68%);
+  }
+
+  .gm-shop-workbench__glow--b {
+    bottom: -140px;
+    left: -100px;
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.20) 0%, transparent 68%);
+  }
+
+  /* Elementos flotantes dulces animados suavemente en GPU */
+  .gm-float-candy {
+    position: absolute;
+    will-change: transform;
+  }
+
+  .gm-float-candy--1 {
+    top: 4%;
+    right: 6%;
+    animation: gm-drift-a 7.5s ease-in-out infinite;
+  }
+
+  .gm-float-candy--2 {
+    top: 26%;
+    left: 2%;
+    animation: gm-drift-b 9s ease-in-out infinite;
+  }
+
+  .gm-float-candy--3 {
+    top: 56%;
+    right: 3%;
+    animation: gm-drift-a 8.2s ease-in-out infinite reverse;
+  }
+
+  .gm-float-candy--4 {
+    bottom: 14%;
+    left: 5%;
+    animation: gm-drift-b 10s ease-in-out infinite;
+  }
+
+  .gm-float-candy--5 {
+    bottom: 6%;
+    right: 8%;
+    opacity: 0.22;
+    animation: gm-drift-a 8.8s ease-in-out infinite;
+  }
+
+  @keyframes gm-drift-a {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(-4deg);
+    }
+    50% {
+      transform: translate3d(8px, -16px, 0) rotate(6deg);
+    }
+  }
+
+  @keyframes gm-drift-b {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(5deg);
+    }
+    50% {
+      transform: translate3d(-10px, -14px, 0) rotate(-6deg);
+    }
+  }
+
   .gm-shop-workbench__head {
+    position: relative;
+    z-index: 2;
     display: grid;
     gap: var(--space-2);
     margin-bottom: var(--space-6);
@@ -112,20 +255,29 @@ import CheckoutModal from '../features/checkout-whatsapp/ui/CheckoutModal.astro'
 
   .gm-shop-workbench__title {
     font-size: var(--text-3xl);
-    color: var(--text-main);
+    color: #FFFFFF;
+    text-shadow: 0 3px 16px rgba(0, 74, 110, 0.26);
   }
 
   .gm-shop-workbench__lead {
-    color: var(--text-muted);
+    color: #FFFFFF;
     font-size: var(--text-base);
-    max-width: 62ch;
+    max-width: 60ch;
+    padding: 8px 14px;
+    border-radius: var(--radius-lg);
+    background-color: rgba(0, 74, 110, 0.26);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    width: fit-content;
   }
 
   .gm-shop-workbench__lead strong {
-    color: var(--text-main);
+    color: #FFFFFF;
+    font-weight: 800;
   }
 
   .gm-shop-workbench__grid {
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
@@ -152,6 +304,12 @@ import CheckoutModal from '../features/checkout-whatsapp/ui/CheckoutModal.astro'
       position: sticky;
       top: calc(var(--gm-header-height, 70px) + 16px);
       z-index: var(--z-sticky, 20);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gm-float-candy {
+      animation: none !important;
     }
   }
 </style>

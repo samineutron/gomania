@@ -303,30 +303,37 @@ const whatsappHref = buildWhatsAppContactUrl(SOCIAL_LINKS.whatsappNumber);
     text-align: center;
   }
 
-  /* Botón flotante discreto de WhatsApp */
+  /* Botón flotante discreto de WhatsApp (reubicado a la derecha en móvil para nunca tapar párrafos de texto) */
   .gm-wa-fab {
     position: fixed;
-    left: 14px;
-    bottom: 84px;
+    right: 12px;
+    bottom: 76px;
     z-index: var(--z-floating-bar, 50);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    min-height: 46px;
-    padding: 0 14px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
     border-radius: var(--radius-pill);
     background-color: var(--state-success);
     color: #FFFFFF;
     border: 2px solid #FFFFFF;
     font-weight: 700;
     font-size: 0.84rem;
-    box-shadow: var(--shadow-md);
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+    box-shadow: 0 8px 22px rgba(21, 128, 61, 0.34);
+    transition: background-color var(--transition-fast), transform 220ms var(--ease-spring), box-shadow var(--transition-fast);
   }
 
   .gm-wa-fab:hover {
     background-color: #166534;
-    transform: translateY(-2px);
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 12px 28px rgba(21, 128, 61, 0.42);
+  }
+
+  .gm-wa-fab:active {
+    transform: scale(0.94);
   }
 
   .gm-wa-fab__label {
@@ -340,8 +347,11 @@ const whatsappHref = buildWhatsAppContactUrl(SOCIAL_LINKS.whatsappNumber);
     }
 
     .gm-wa-fab {
+      right: auto;
       left: 20px;
       bottom: 22px;
+      width: auto;
+      height: 46px;
       padding: 0 16px;
     }
 

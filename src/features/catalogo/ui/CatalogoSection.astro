@@ -2,24 +2,21 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Componente visual Astro del módulo `catalogo` (Fase 2 UX):
- * - Grilla responsive dentro de la mesa de armado (`2` col móvil, `3` col
- *   escritorio junto al armador sticky).
- * - Buscador instantáneo y chips jerárquicos (`Todos / Gomitas / Maní` +
- *   subfiltros `Dulce / Ácido / Salado`).
- * - Selectores `− [qty] +` en modo Bolsitas 80 g y toggle agregar/quitar en
- *   Mix Grande.
- * - Micro-ficha rápida de sabor (modal accesible con foto real macro, perfil
- *   sensorial Dulzor/Acidez/Crocantez y nota de alérgenos).
- *
- * QUÉ PUEDES EDITAR AQUÍ:
- * - Títulos y textos en el HTML; estilos encapsulados en `<style is:global>`.
+ * Componente visual Astro del módulo `catalogo` (Fase 2 + Universo Celeste 2A):
+ * - Grilla responsive elevada sobre el fondo Celeste GoManía.
+ * - Buscador instantáneo y chips jerárquicos (`Todos / Gomitas / Maní` + subfiltros).
+ * - Selectores `− [qty] +` en modo Bolsitas 80 g y toggle en Mix Grande.
+ * - Tarjeta compañera con la mascota favorita "A" cuando un filtro deja <= 3
+ *   sabores, evitando vacíos visuales.
+ * - Micro-ficha rápida de sabor con apertura y cierre animados.
  *
  * CON QUÉ MÓDULO CONECTA:
+ * - Usa `BrandMarkA.astro` desde `src/shared/BrandMarkA.astro`.
  * - Se monta en `#catalogo` dentro de `.gm-shop-workbench` (`src/pages/index.astro`).
  * - Ejecuta `initCatalogoSection()` desde `./catalogo.client.ts`.
  * ============================================================================
  */
+import BrandMarkA from '../../../shared/BrandMarkA.astro';
 ---
 
 <div id="catalogo-module" class="gm-cat-wrapper" aria-labelledby="catalogo-heading">
@@ -95,8 +92,21 @@
     <!-- ESTADO IDEAL -->
     <div class="gm-cat-grid" data-cat-grid hidden></div>
 
+    <!-- TARJETA COMPAÑERA CON MASCOTA A (visible cuando un filtro deja <= 3 sabores para evitar espacio vacío) -->
+    <aside class="gm-cat-companion" data-cat-companion hidden aria-label="Explorar más sabores">
+      <BrandMarkA variant="sticker" size={62} bounce={true} />
+      <div class="gm-cat-companion__copy">
+        <h4>¿Quieres explorar más sabores?</h4>
+        <p>Tenemos gomitas dulces, ácidas y maníes crocantes esperando llenar tu bolsa.</p>
+      </div>
+      <button type="button" class="gm-cat-companion__btn" data-cat-companion-reset>
+        Ver todos los sabores
+      </button>
+    </aside>
+
     <!-- ESTADO VACÍO -->
     <div class="gm-cat-empty" data-cat-empty hidden role="status">
+      <BrandMarkA variant="sticker" size={76} bounce={true} />
       <h3 class="gm-cat-empty-title">No encontramos ese sabor</h3>
       <p class="gm-cat-empty-text">
         Prueba con otra palabra o limpia los filtros para ver todo el catálogo disponible.
@@ -107,7 +117,7 @@
     </div>
   </div>
 
-  <!-- MICRO-FICHA RÁPIDA DE SABOR (FOTO REAL + PERFIL SENSORIAL + ALÉRGENOS) -->
+  <!-- MICRO-FICHA RÁPIDA DE SABOR CON APERTURA Y CIERRE ANIMADOS -->
   <div
     class="gm-flavor-modal"
     data-cat-detail-modal
@@ -115,7 +125,6 @@
     aria-modal="true"
     aria-labelledby="gm-flavor-modal-title"
     aria-hidden="true"
-    hidden
   >
     <div class="gm-flavor-modal__overlay" data-cat-detail-overlay></div>
     <div class="gm-flavor-modal__card">
@@ -196,7 +205,7 @@
     border: 0;
   }
 
-  /* Barra de búsqueda y filtros */
+  /* Barra de búsqueda y filtros elevada sobre el Universo Celeste 2A */
   #catalogo-module .gm-cat-controls {
     display: flex;
     flex-direction: column;
@@ -204,8 +213,8 @@
     background-color: var(--bg-surface);
     padding: 1rem;
     border-radius: var(--radius-xl);
-    border: var(--border-width) solid var(--border-color);
-    box-shadow: var(--shadow-sm);
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 14px 32px rgba(0, 66, 98, 0.18);
   }
 
   #catalogo-module .gm-cat-controls-top {
@@ -333,20 +342,21 @@
     color: #FFFFFF;
   }
 
-  /* Banner contextual */
+  /* Banner contextual sobre el fondo celeste */
   #catalogo-module .gm-cat-mix-banner {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.65rem;
-    padding: 0.7rem 0.95rem;
-    border-radius: var(--radius-md);
-    background-color: var(--brand-sky-soft);
-    border: 1px solid color-mix(in srgb, var(--brand-sky-dark) 28%, transparent);
+    padding: 0.72rem 0.95rem;
+    border-radius: var(--radius-lg);
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 8px 20px rgba(0, 66, 98, 0.14);
     color: var(--text-main);
     font-size: 0.84rem;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   #catalogo-module .gm-cat-mix-banner[hidden],
@@ -424,29 +434,44 @@
     }
   }
 
-  /* Tarjeta de producto */
+  /* Tarjeta de producto con hover seguro (mueve el interior, no la caja) y stagger acotado */
   #catalogo-module .gm-cat-card {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     background-color: var(--bg-surface);
     border-radius: var(--radius-lg);
-    border: var(--border-width) solid var(--border-color);
+    border: 2px solid rgba(255, 255, 255, 0.94);
     padding: 0.65rem;
     gap: 0.55rem;
-    box-shadow: var(--shadow-sm);
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+    box-shadow: 0 12px 26px rgba(0, 66, 98, 0.15);
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+  }
+
+  #catalogo-module .gm-cat-card--enter {
+    animation: gm-cat-card-in 280ms var(--ease-out-expo) both;
+    animation-delay: calc(var(--stagger-idx, 0) * 28ms);
+  }
+
+  @keyframes gm-cat-card-in {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 
   #catalogo-module .gm-cat-card--disponible:hover {
-    transform: translateY(-3px);
-    border-color: var(--brand-sky-dark);
-    box-shadow: var(--shadow-md);
+    border-color: var(--brand-pink);
+    box-shadow: 0 18px 34px rgba(0, 56, 86, 0.24);
   }
 
   #catalogo-module .gm-cat-card--seleccionado {
     border-color: var(--brand-pink-dark);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-pink) 24%, transparent);
+    box-shadow: 0 0 0 3px rgba(249, 83, 119, 0.34), 0 14px 28px rgba(0, 56, 86, 0.18);
   }
 
   #catalogo-module .gm-cat-card--agotado,
@@ -669,25 +694,31 @@
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    padding: 2px;
+    padding: 3px;
     border-radius: var(--radius-pill);
     background-color: var(--brand-pink-soft);
     border: 1.5px solid var(--brand-pink-dark);
   }
 
   #catalogo-module .gm-cat-stepper-btn {
-    width: 40px;
-    min-height: 40px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0;
+    line-height: 1;
+    flex-shrink: 0;
     border: none;
-    border-radius: var(--radius-pill);
+    border-radius: 50%;
     background-color: var(--brand-pink-dark);
     color: #FFFFFF;
-    font-size: 1.15rem;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     transition: background-color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  #catalogo-module .gm-cat-stepper-btn svg {
+    display: block;
   }
 
   #catalogo-module .gm-cat-stepper-btn:hover:not(:disabled) {
@@ -699,12 +730,77 @@
     cursor: not-allowed;
   }
 
+  #catalogo-module .gm-cat-stepper-btn:active {
+    transform: scale(0.9);
+  }
+
   #catalogo-module .gm-cat-stepper-val {
     font-family: var(--font-display);
     font-size: 0.96rem;
     font-weight: 800;
     color: var(--brand-pink-dark);
     font-variant-numeric: tabular-nums;
+    animation: gm-cat-qty-pop 200ms var(--ease-spring);
+  }
+
+  @keyframes gm-cat-qty-pop {
+    0% { transform: scale(0.75); }
+    100% { transform: scale(1); }
+  }
+
+  /* Tarjeta compañera con Mascota A cuando un filtro deja <= 3 sabores */
+  #catalogo-module .gm-cat-companion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+    padding: 1rem 1.2rem;
+    border-radius: var(--radius-xl);
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 14px 30px rgba(0, 66, 98, 0.16);
+    animation: gm-cat-card-in 280ms var(--ease-out-expo) both;
+  }
+
+  #catalogo-module .gm-cat-companion[hidden] {
+    display: none;
+  }
+
+  #catalogo-module .gm-cat-companion__copy {
+    flex: 1;
+    min-width: 180px;
+    display: grid;
+    gap: 2px;
+  }
+
+  #catalogo-module .gm-cat-companion__copy h4 {
+    font-size: 1.05rem;
+    color: var(--text-main);
+  }
+
+  #catalogo-module .gm-cat-companion__copy p {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  #catalogo-module .gm-cat-companion__btn {
+    min-height: 44px;
+    padding: 0.5rem 1.15rem;
+    border-radius: var(--radius-pill);
+    border: none;
+    background-color: var(--brand-pink-dark);
+    color: #FFFFFF;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.88rem;
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  #catalogo-module .gm-cat-companion__btn:hover {
+    background-color: var(--cta-primary);
+    transform: translateY(-1px);
   }
 
   /* Skeletons y vacío */
@@ -780,7 +876,7 @@
   }
 
   /* ==========================================================================
-   * MICRO-FICHA RÁPIDA DE SABOR (MODAL LIVIANO)
+   * MICRO-FICHA RÁPIDA DE SABOR (APERTURA Y CIERRE ANIMADOS SIN CORTE BRUSCO)
    * ========================================================================== */
   #catalogo-module .gm-flavor-modal {
     position: fixed;
@@ -790,17 +886,25 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms ease, visibility 0s linear 180ms;
   }
 
-  #catalogo-module .gm-flavor-modal[hidden] {
-    display: none;
+  #catalogo-module .gm-flavor-modal.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 240ms var(--ease-out-expo), visibility 0s linear 0s;
   }
 
   #catalogo-module .gm-flavor-modal__overlay {
     position: absolute;
     inset: 0;
     background-color: rgba(28, 22, 36, 0.56);
-    backdrop-filter: blur(3px);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
   }
 
   #catalogo-module .gm-flavor-modal__card {
@@ -810,15 +914,16 @@
     max-width: 420px;
     border-radius: var(--radius-2xl);
     background-color: var(--bg-surface);
-    border: 1px solid var(--border-color);
+    border: 2px solid #FFFFFF;
     box-shadow: var(--shadow-lg);
     overflow: hidden;
-    animation: gmFlavorModalIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(16px) scale(0.95);
+    transition: transform 180ms cubic-bezier(0.4, 0, 1, 1);
   }
 
-  @keyframes gmFlavorModalIn {
-    0% { opacity: 0; transform: translateY(14px) scale(0.96); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+  #catalogo-module .gm-flavor-modal.is-open .gm-flavor-modal__card {
+    transform: translateY(0) scale(1);
+    transition: transform 280ms var(--ease-out-expo);
   }
 
   #catalogo-module .gm-flavor-modal__close {
