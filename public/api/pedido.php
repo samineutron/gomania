@@ -27,7 +27,7 @@ declare(strict_types=1);
 // ============================================================================
 // CONFIGURACIÓN EDITABLE (REEMPLAZA ESTOS VALORES AL PUBLICAR EN HOSTGATOR)
 // ============================================================================
-const APPS_SCRIPT_URL  = 'REEMPLAZAR_CON_URL_WEB_APP_DE_APPS_SCRIPT';
+const APPS_SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycbw_rvlkAykxprBqeRt6SXAjuCe9i_yjG88IMuDkb84L1ld4bYBUJ08qbLhHbOFvJAlqAA/exec';
 const API_SHARED_TOKEN = 'GOMANIA_SECRET_2026'; // Debe coincidir con Code.gs
 const UPSTREAM_TIMEOUT = 10;                    // Segundos máx. esperando a Google
 const MAX_PAYLOAD_BYTES = 65536;                // Límite 64 KB anti-abuso
