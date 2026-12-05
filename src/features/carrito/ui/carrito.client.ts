@@ -948,6 +948,38 @@ function mountCarritoDrawer(dom: CartDomRefs): void {
     }
   });
 
+  // 1B. Cuando `mix-builder` agrega un lote de bolsitas de 80 g en un solo paso
+  eventBus.on('mix:loteAgregadoAlCarrito', ({ items }) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    let addedBags = 0;
+    let nextState = carritoStore.getState();
+
+    for (const entry of items) {
+      const qty = Math.max(1, Math.min(20, Math.floor(entry.quantity)));
+      for (let i = 0; i < qty; i++) {
+        nextState = carritoStore.upsertItem(entry.item, false);
+        addedBags += 1;
+      }
+    }
+
+    recomputeValidation();
+    render();
+    emitCartUpdated(nextState);
+
+    const msg =
+      addedBags === 1
+        ? '¡Bolsita de 80 g agregada a tu carrito!'
+        : `¡Agregamos ${addedBags} bolsitas de 80 g a tu carrito!`;
+    showFeedback(msg, 'success');
+    announce(msg);
+    setDrawerOpen(true);
+
+    if (catalogProducts.length === 0) {
+      void syncCatalogAndValidate(false);
+    }
+  });
+
   // 2. Cuando el Header o cualquier módulo solicita abrir/cerrar el Drawer
   eventBus.on('carrito:abrirDrawer', ({ open }) => {
     setDrawerOpen(Boolean(open));

@@ -1,42 +1,40 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Controlador de cliente (TypeScript nativo, cero frameworks) del módulo
- * `mix-builder`. Gestiona de principio a fin:
- * - Selección de formato fijo (`80g`, `500g`, `1kg`, `2kg`, `3kg`).
- * - Selección obligatoria de perfil (`Mix Dulce / Ácido` o `Mix Salado`) al
- *   elegir `500g` o más.
- * - Actualización dinámica del preview Doypack (80 g) o Bolsa Kraft (500 g+).
- * - Chips removibles con reparto equitativo exacto en gramos por sabor.
- * - Barra fija inferior en móvil mostrando progreso (`ej. 2/5 sabores · 250g c/u`)
- *   y botón "Añadir al carrito".
- * - Modo edición al recibir `carrito:editarItem` sin duplicar la bolsa.
- * - Comunicación desacoplada vía `EventBus`:
- *     Escucha: `catalogo:saborSeleccionado`, `carrito:editarItem`
- *     Emite:   `mix:contextoActualizado`, `mix:agregadoAlCarrito`
+ * Controlador de cliente (TypeScript nativo) del módulo `mix-builder` (Fase 2):
+ * - Modo 1 (`individual-80g`): compra rápida multi-sabor de bolsitas de 80 g
+ *   ($1.000 c/u) con cantidades por sabor, preview Doypack único en vivo y
+ *   envío por lote (`mix:loteAgregadoAlCarrito`).
+ * - Modo 2 (`mix-grande`): armado de bolsas Kraft (500 g a 3 kg) con perfil
+ *   obligatorio (`Dulce / Ácido` o `Salado`), botón *"Sorpréndeme"* para
+ *   llenar aleatoriamente y reparto equitativo en gramos.
+ * - Barra fija inferior en móvil con hoja expansible (*bottom sheet*).
+ * - Edición sin duplicar al recibir `carrito:editarItem`.
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - `FALLBACK_IMAGE_SVG`: placeholder SVG si aún no cargas la foto local de
- *   algún sabor.
  * - `FEEDBACK_TIMEOUT_MS`: duración del estado visual breve al añadir al carrito.
  *
  * CON QUÉ MÓDULO CONECTA:
- * - Usa funciones puras desde `../logic/mix-rules`.
- * - Usa `productLookup` desde `../data/product-lookup.adapter` (sin importar
- *   archivos internos del catálogo).
- * - Usa `eventBus` (`src/shared/event-bus.ts`) y `formatClp` (`src/shared/config.ts`).
+ * - Usa reglas puras desde `../logic/mix-rules`.
+ * - Usa `productLookup` desde `../data/product-lookup.adapter`.
+ * - Comunica con `catalogo` y `carrito` mediante `eventBus`.
  * ============================================================================
  */
 import type { ProductDTO } from '../../../contracts/catalogo.contract';
 import type {
   BagSizeId,
   BagTierDTO,
+  BuilderMode,
   MixItemDTO,
   MixProfile,
 } from '../../../contracts/mix-builder.contract';
 import { BAG_TIERS, formatClp } from '../../../shared/config';
 import { eventBus } from '../../../shared/event-bus';
-import { showCandyToast, triggerSpringClass } from '../../../shared/motion-fx';
+import {
+  burstButtonConfetti,
+  showCandyToast,
+  triggerSpringClass,
+} from '../../../shared/motion-fx';
 import {
   createFallbackProductFromMixFlavor,
   productLookup,
@@ -49,43 +47,48 @@ import {
   distributeGramsEquitably,
   findMixStockIssues,
   getBagTierById,
+  getMax80gQuantityForProduct,
   isDoypackTier,
+  pickSurpriseFlavors,
   reconcileFlavorsForChange,
   requiresProfileSelection,
   validateFlavorAddition,
   validateMixForCart,
 } from '../logic/mix-rules';
 
-/** Duración del estado visual breve al confirmar adición al carrito (ms). */
 const FEEDBACK_TIMEOUT_MS = 2200;
 
-/** Imagen SVG liviana de respaldo si falta `imgCalcomania` o `imgProducto`. */
 const FALLBACK_IMAGE_SVG =
   'data:image/svg+xml;charset=UTF-8,' +
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">' +
-      '<rect width="120" height="120" rx="24" fill="#FFF2F5"/>' +
-      '<circle cx="60" cy="58" r="32" fill="#F44870" fill-opacity="0.16"/>' +
-      '<text x="60" y="64" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="18" fill="#F44870">G&amp;M</text>' +
+      '<rect width="120" height="120" rx="24" fill="#FFF0F5"/>' +
+      '<circle cx="60" cy="58" r="32" fill="#F95377" fill-opacity="0.16"/>' +
+      '<text x="60" y="64" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="22" fill="#C2224B">A</text>' +
     '</svg>'
   );
 
-/** Tipo de alerta visual mostrada en la sección del armador. */
 type AlertKind = 'error' | 'warn' | 'success' | 'info';
 
-/** Estado interno completo del armador de bolsas. */
+interface Quick80gEntry {
+  product: ProductDTO;
+  quantity: number;
+}
+
 interface MixBuilderState {
+  mode: BuilderMode;
   tier: BagTierDTO;
+  lastLargeTierId: BagSizeId;
   profile: MixProfile | null;
   selectedFlavors: ProductDTO[];
+  quick80g: Map<string, Quick80gEntry>;
+  preview80gProductId: string | null;
   editingUid: string | null;
   alert: { kind: AlertKind; message: string } | null;
   justSubmitted: boolean;
+  mobileSheetOpen: boolean;
 }
 
-/**
- * Crea un ícono SVG inline "×" para los botones de quitar chip.
- */
 function createCloseIconSvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -105,22 +108,17 @@ function createCloseIconSvg(): SVGSVGElement {
   return svg;
 }
 
-/**
- * Inicializa toda la interactividad del módulo `#mix-builder-module`.
- */
 export function initMixBuilderSection(): void {
   const root = document.getElementById('mix-builder-module');
   if (!root || root.dataset.initialized === 'true') return;
   root.dataset.initialized = 'true';
 
-  // Referencias principales del DOM
-  const tierButtons = Array.from(
-    root.querySelectorAll<HTMLButtonElement>('[data-mb-tier]')
-  );
+  // Pestañas de modo y controles de Mix Grande
+  const modeTabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mb-mode]'));
+  const mixControlsWrap = root.querySelector<HTMLElement>('[data-mb-mix-controls]');
+  const tierButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mb-tier]'));
   const profileStep = root.querySelector<HTMLElement>('[data-mb-profile-step]');
-  const profileButtons = Array.from(
-    root.querySelectorAll<HTMLButtonElement>('[data-mb-profile]')
-  );
+  const profileButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mb-profile]'));
   const profileHint = root.querySelector<HTMLElement>('[data-mb-profile-hint]');
 
   // Modo edición y alertas
@@ -130,7 +128,7 @@ export function initMixBuilderSection(): void {
   const alertText = root.querySelector<HTMLElement>('[data-mb-alert-text]');
   const alertCloseBtn = root.querySelector<HTMLButtonElement>('[data-mb-alert-close]');
 
-  // Vistas de empaque: Doypack (80g) y Kraft (500g+)
+  // Vista Doypack (80 g)
   const doypackView = root.querySelector<HTMLElement>('[data-mb-doypack-view]');
   const doypackPouch = root.querySelector<HTMLElement>('[data-mb-doypack-pouch]');
   const doypackStickerSlot = root.querySelector<HTMLElement>('[data-mb-doypack-sticker-slot]');
@@ -140,8 +138,11 @@ export function initMixBuilderSection(): void {
   const doypackStickerEmpty = root.querySelector<HTMLElement>('[data-mb-doypack-sticker-empty]');
   const doypackName = root.querySelector<HTMLElement>('[data-mb-doypack-name]');
   const doypackHint = root.querySelector<HTMLElement>('[data-mb-doypack-hint]');
+  const doypackTotal = root.querySelector<HTMLElement>('[data-mb-doypack-total]');
+  const doypackQuickList = root.querySelector<HTMLUListElement>('[data-mb-doypack-list]');
   const doypackClearBtn = root.querySelector<HTMLButtonElement>('[data-mb-doypack-clear]');
 
+  // Vista Kraft (500 g a 3 kg)
   const kraftView = root.querySelector<HTMLElement>('[data-mb-kraft-view]');
   const kraftSvg = root.querySelector<SVGElement>('[data-mb-kraft-svg]');
   const kraftWeightText = root.querySelector<SVGTextElement>('[data-mb-kraft-weight]');
@@ -151,45 +152,77 @@ export function initMixBuilderSection(): void {
   const kraftProgressText = root.querySelector<HTMLElement>('[data-mb-kraft-progress-text]');
   const kraftGramsText = root.querySelector<HTMLElement>('[data-mb-kraft-grams-text]');
   const kraftProgressFill = root.querySelector<HTMLElement>('[data-mb-kraft-progress-fill]');
+  const surpriseBtn = root.querySelector<HTMLButtonElement>('[data-mb-surprise]');
+  const surpriseLabel = root.querySelector<HTMLElement>('[data-mb-surprise-label]');
   const chipsEmpty = root.querySelector<HTMLElement>('[data-mb-chips-empty]');
   const chipsList = root.querySelector<HTMLUListElement>('[data-mb-chips-list]');
   const clearAllBtn = root.querySelector<HTMLButtonElement>('[data-mb-clear-all]');
 
-  // CTA principal y barra fija móvil
+  // Acciones principales y barra/sheet móvil
   const mainCtaBtn = root.querySelector<HTMLButtonElement>('[data-mb-submit]');
   const mainCtaText = root.querySelector<HTMLElement>('[data-mb-submit-text]');
   const mainCtaHint = root.querySelector<HTMLElement>('[data-mb-submit-hint]');
-  const jumpCatalogBtn = root.querySelector<HTMLAnchorElement>('[data-mb-jump-catalog]');
-
   const mobileBar = root.querySelector<HTMLElement>('[data-mb-mobile-bar]');
+  const mobileToggleBtn = root.querySelector<HTMLButtonElement>('[data-mb-mobile-toggle]');
   const mobileTitle = root.querySelector<HTMLElement>('[data-mb-mobile-title]');
   const mobileProgress = root.querySelector<HTMLElement>('[data-mb-mobile-progress]');
   const mobileSubmitBtn = root.querySelector<HTMLButtonElement>('[data-mb-mobile-submit]');
   const mobileSubmitText = root.querySelector<HTMLElement>('[data-mb-mobile-submit-text]');
+  const mobileSheet = root.querySelector<HTMLElement>('[data-mb-mobile-sheet]');
+  const mobileSheetTitle = root.querySelector<HTMLElement>('[data-mb-sheet-title]');
+  const mobileSheetList = root.querySelector<HTMLUListElement>('[data-mb-sheet-list]');
+  const mobileSheetEmpty = root.querySelector<HTMLElement>('[data-mb-sheet-empty]');
+  const mobileSheetClose = root.querySelector<HTMLButtonElement>('[data-mb-sheet-close]');
 
   let submitFeedbackTimer: number | null = null;
 
-  // Estado inicial: formato rápido `80g` activo y vacío, guiando a tocar un sabor
   const state: MixBuilderState = {
+    mode: 'individual-80g',
     tier: getBagTierById('80g'),
+    lastLargeTierId: '500g',
     profile: 'libre',
     selectedFlavors: [],
+    quick80g: new Map<string, Quick80gEntry>(),
+    preview80gProductId: null,
     editingUid: null,
     alert: null,
     justSubmitted: false,
+    mobileSheetOpen: false,
   };
 
-  /** Emite el contexto actual hacia `catalogo` mediante el `EventBus`. */
+  function getQuick80gTotals(): { totalBags: number; totalClp: number; entries: Quick80gEntry[] } {
+    const entries = Array.from(state.quick80g.values()).filter((e) => e.quantity > 0);
+    const totalBags = entries.reduce((sum, e) => sum + e.quantity, 0);
+    const unitPrice = getBagTierById('80g').priceClp;
+    return {
+      totalBags,
+      totalClp: totalBags * unitPrice,
+      entries,
+    };
+  }
+
+  function getQuickQuantitiesMap(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const [id, entry] of state.quick80g.entries()) {
+      if (entry.quantity > 0) out[id] = entry.quantity;
+    }
+    return out;
+  }
+
   function emitMixContext(): void {
+    const is80gBatch = state.mode === 'individual-80g' && state.editingUid === null;
     const context = buildMixContextDTO(
       state.tier,
       state.profile,
-      state.selectedFlavors
+      is80gBatch ? [] : state.selectedFlavors,
+      {
+        mode: state.mode,
+        quickQuantities: is80gBatch ? getQuickQuantitiesMap() : undefined,
+      }
     );
     eventBus.emit('mix:contextoActualizado', context);
   }
 
-  /** Establece o limpia el mensaje de alerta visible para el usuario. */
   function setAlert(kind: AlertKind, message: string): void {
     state.alert = { kind, message };
     renderAlert();
@@ -200,7 +233,6 @@ export function initMixBuilderSection(): void {
     renderAlert();
   }
 
-  /** Renderiza la caja de alertas (Error / Aviso / Confirmación). */
   function renderAlert(): void {
     if (!alertBox || !alertText) return;
     if (!state.alert) {
@@ -213,13 +245,24 @@ export function initMixBuilderSection(): void {
     alertText.textContent = state.alert.message;
   }
 
-  /** Renderiza el banner de modo edición cuando se edita una bolsa del carrito. */
   function renderEditBanner(): void {
     if (!editBanner) return;
     editBanner.hidden = state.editingUid === null;
   }
 
-  /** Actualiza los botones del selector de formato (`80g` a `3kg`). */
+  function renderModeTabs(): void {
+    for (const tab of modeTabs) {
+      const tabMode = tab.dataset.mbMode as BuilderMode | undefined;
+      const isActive = tabMode === state.mode;
+      tab.classList.toggle('is-active', isActive);
+      tab.setAttribute('aria-selected', String(isActive));
+    }
+
+    if (mixControlsWrap) {
+      mixControlsWrap.hidden = state.mode !== 'mix-grande';
+    }
+  }
+
   function renderTierSelector(): void {
     for (const btn of tierButtons) {
       const tierId = btn.dataset.mbTier as BagSizeId | undefined;
@@ -229,12 +272,9 @@ export function initMixBuilderSection(): void {
     }
   }
 
-  /** Muestra u oculta el paso obligatorio de perfil (`500g` o más). */
   function renderProfileSelector(): void {
     if (!profileStep) return;
-    const needsProfile = requiresProfileSelection(state.tier);
-    profileStep.hidden = !needsProfile;
-
+    const needsProfile = state.mode === 'mix-grande' && requiresProfileSelection(state.tier);
     if (!needsProfile) return;
 
     const missingProfile = state.profile !== 'dulce-acido' && state.profile !== 'salado';
@@ -249,28 +289,35 @@ export function initMixBuilderSection(): void {
 
     if (profileHint) {
       if (missingProfile) {
-        profileHint.textContent =
-          'Paso obligatorio: elige primero si tu bolsa será Dulce / Ácido o Salado. No se pueden mezclar.';
+        profileHint.textContent = 'Elige primero si tu bolsa será Dulce / Ácido o Salado.';
       } else if (state.profile === 'dulce-acido') {
-        profileHint.textContent =
-          'Activo: Mix Dulce / Ácido. Puedes combinar gomitas dulces, gomitas ácidas y maní dulce.';
+        profileHint.textContent = 'Activo: gomitas dulces, ácidas y maní dulce.';
       } else {
-        profileHint.textContent =
-          'Activo: Mix Salado. Solo sabores salados disponibles en el catálogo.';
+        profileHint.textContent = 'Activo: solo sabores de maní salado.';
       }
     }
   }
 
-  /** Actualiza la vista Doypack exclusiva para `80g`. */
   function renderDoypackView(): void {
     if (!doypackView) return;
-    const is80g = isDoypackTier(state.tier);
-    doypackView.hidden = !is80g;
-    if (!is80g) return;
+    const isIndividual = state.mode === 'individual-80g';
+    doypackView.hidden = !isIndividual;
+    if (!isIndividual) return;
 
-    const chosen = state.selectedFlavors[0] ?? null;
+    const isEditingSingle = state.editingUid !== null;
+    const { totalBags, totalClp, entries } = getQuick80gTotals();
 
-    if (!chosen) {
+    let previewProduct: ProductDTO | null = null;
+    if (isEditingSingle) {
+      previewProduct = state.selectedFlavors[0] ?? null;
+    } else if (state.preview80gProductId && state.quick80g.has(state.preview80gProductId)) {
+      previewProduct = state.quick80g.get(state.preview80gProductId)?.product ?? null;
+    } else if (entries.length > 0) {
+      previewProduct = entries[entries.length - 1].product;
+    }
+
+    // Actualiza imagen de ventana y calcomanía del Doypack único
+    if (!previewProduct) {
       if (doypackProductImg) {
         doypackProductImg.hidden = true;
         doypackProductImg.removeAttribute('src');
@@ -281,50 +328,130 @@ export function initMixBuilderSection(): void {
         doypackStickerImg.removeAttribute('src');
       }
       if (doypackStickerEmpty) doypackStickerEmpty.hidden = false;
-      if (doypackName) doypackName.textContent = 'Tu bolsita individual está vacía';
+    } else {
+      if (doypackProductImg) {
+        doypackProductImg.hidden = false;
+        doypackProductImg.alt = `Vista previa de ${previewProduct.nombre} en bolsita 80 g`;
+        doypackProductImg.onerror = () => {
+          doypackProductImg.onerror = null;
+          doypackProductImg.src = FALLBACK_IMAGE_SVG;
+        };
+        doypackProductImg.src =
+          previewProduct.imgProducto || previewProduct.imgCalcomania || FALLBACK_IMAGE_SVG;
+      }
+      if (doypackEmpty) doypackEmpty.hidden = true;
+
+      if (doypackStickerImg) {
+        doypackStickerImg.hidden = false;
+        doypackStickerImg.alt = `Calcomanía ${previewProduct.nombre}`;
+        doypackStickerImg.onerror = () => {
+          doypackStickerImg.onerror = null;
+          doypackStickerImg.src = FALLBACK_IMAGE_SVG;
+        };
+        doypackStickerImg.src = previewProduct.imgCalcomania || FALLBACK_IMAGE_SVG;
+      }
+      if (doypackStickerEmpty) doypackStickerEmpty.hidden = true;
+    }
+
+    // Textos y lista acumulada de bolsitas 80 g
+    if (isEditingSingle) {
+      if (doypackTotal) doypackTotal.textContent = formatClp(getBagTierById('80g').priceClp);
+      if (doypackName) {
+        doypackName.textContent = previewProduct
+          ? previewProduct.nombre
+          : 'Elige el nuevo sabor (80 g)';
+      }
+      if (doypackHint) {
+        doypackHint.textContent = previewProduct
+          ? 'Bolsita individual de 80 g lista para guardar cambios.'
+          : 'Toca un sabor en el catálogo para actualizar esta bolsita.';
+      }
+      if (doypackQuickList) {
+        doypackQuickList.hidden = true;
+        doypackQuickList.innerHTML = '';
+      }
+      if (doypackClearBtn) doypackClearBtn.hidden = !previewProduct;
+      return;
+    }
+
+    if (doypackTotal) {
+      doypackTotal.textContent = totalBags > 0 ? formatClp(totalClp) : '$1.000 c/u';
+    }
+
+    if (totalBags === 0) {
+      if (doypackName) doypackName.textContent = 'Suma tus bolsitas en el catálogo';
       if (doypackHint) {
         doypackHint.textContent =
-          'Elige tu formato y toca 1 sabor en el catálogo (gomita dulce/ácida o maní dulce/salado).';
+          'Cada bolsita trae 1 sabor (80 g). Usa + / − en varios sabores y agrégalos juntos.';
+      }
+      if (doypackQuickList) {
+        doypackQuickList.hidden = true;
+        doypackQuickList.innerHTML = '';
       }
       if (doypackClearBtn) doypackClearBtn.hidden = true;
       return;
     }
 
-    // Ventana central transparente con `imgProducto`
-    if (doypackProductImg) {
-      doypackProductImg.hidden = false;
-      doypackProductImg.alt = `Foto del producto ${chosen.nombre} dentro de bolsita 80 g`;
-      doypackProductImg.onerror = () => {
-        doypackProductImg.onerror = null;
-        doypackProductImg.src = FALLBACK_IMAGE_SVG;
-      };
-      doypackProductImg.src = chosen.imgProducto || chosen.imgCalcomania || FALLBACK_IMAGE_SVG;
+    if (doypackName) {
+      doypackName.textContent =
+        totalBags === 1
+          ? `1 bolsita: ${entries[0].product.nombre}`
+          : `${totalBags} bolsitas de 80 g seleccionadas`;
     }
-    if (doypackEmpty) doypackEmpty.hidden = true;
-
-    // Esquina superior izquierda con `imgCalcomania`
-    if (doypackStickerImg) {
-      doypackStickerImg.hidden = false;
-      doypackStickerImg.alt = `Calcomanía ${chosen.nombre}`;
-      doypackStickerImg.onerror = () => {
-        doypackStickerImg.onerror = null;
-        doypackStickerImg.src = FALLBACK_IMAGE_SVG;
-      };
-      doypackStickerImg.src = chosen.imgCalcomania || FALLBACK_IMAGE_SVG;
-    }
-    if (doypackStickerEmpty) doypackStickerEmpty.hidden = true;
-
-    if (doypackName) doypackName.textContent = chosen.nombre;
     if (doypackHint) {
-      doypackHint.textContent = `80 g exactos de ${chosen.nombre} · Stock disponible: ${chosen.stockGramos.toLocaleString('es-CL')} g.`;
+      doypackHint.textContent = previewProduct
+        ? `Viendo empaque de: ${previewProduct.nombre}`
+        : 'Listas para sumar a tu carrito.';
     }
+
+    if (doypackQuickList) {
+      doypackQuickList.hidden = false;
+      doypackQuickList.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      for (const entry of entries) {
+        const li = document.createElement('li');
+        li.className = 'gm-doypack-quick-item';
+
+        const left = document.createElement('div');
+        left.className = 'gm-doypack-quick-left';
+
+        const qtyBadge = document.createElement('span');
+        qtyBadge.className = 'gm-doypack-quick-qty gm-tabular-nums';
+        qtyBadge.textContent = `${entry.quantity}×`;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'gm-doypack-quick-name';
+        nameSpan.textContent = entry.product.nombre;
+
+        left.append(qtyBadge, nameSpan);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'gm-doypack-quick-remove';
+        removeBtn.setAttribute('aria-label', `Quitar ${entry.product.nombre}`);
+        removeBtn.appendChild(createCloseIconSvg());
+        removeBtn.addEventListener('click', () => {
+          state.quick80g.delete(entry.product.id);
+          if (state.preview80gProductId === entry.product.id) {
+            state.preview80gProductId = null;
+          }
+          clearAlert();
+          renderAll(true);
+        });
+
+        li.append(left, removeBtn);
+        frag.appendChild(li);
+      }
+      doypackQuickList.appendChild(frag);
+    }
+
     if (doypackClearBtn) doypackClearBtn.hidden = false;
   }
 
-  /** Actualiza la vista Bolsa Papel Kraft para `500g`, `1kg`, `2kg` y `3kg`. */
   function renderKraftView(): void {
     if (!kraftView) return;
-    const isKraft = !isDoypackTier(state.tier);
+    const isKraft = state.mode === 'mix-grande';
     kraftView.hidden = !isKraft;
     if (!isKraft) return;
 
@@ -335,7 +462,6 @@ export function initMixBuilderSection(): void {
     const stockIssues = findMixStockIssues(state.tier, state.selectedFlavors);
     const stockIssueIds = new Set(stockIssues.map((issue) => issue.productId));
 
-    // Etiqueta impresa en el SVG de la bolsa kraft
     if (kraftWeightText) kraftWeightText.textContent = state.tier.label;
     if (kraftTierBadge) kraftTierBadge.textContent = `Bolsa Kraft ${state.tier.label}`;
     if (kraftPrice) kraftPrice.textContent = formatClp(state.tier.priceClp);
@@ -343,24 +469,21 @@ export function initMixBuilderSection(): void {
     if (kraftProfileBadge) {
       if (state.profile === 'dulce-acido' || state.profile === 'salado') {
         kraftProfileBadge.textContent = MIX_PROFILE_LABELS[state.profile];
-        kraftProfileBadge.dataset.profile = state.profile;
       } else {
         kraftProfileBadge.textContent = 'Perfil pendiente';
-        kraftProfileBadge.dataset.profile = 'pending';
       }
     }
 
-    // Progreso textual y barra visual
     if (kraftProgressText) {
       kraftProgressText.textContent = `${count}/${max} sabores elegidos`;
     }
     if (kraftGramsText) {
       if (count === 0) {
-        kraftGramsText.textContent = `Elige entre 1 y ${max} sabores`;
+        kraftGramsText.textContent = `Elige entre 1 y ${max}`;
       } else {
         const hasRemainder = state.tier.grams % count !== 0;
         kraftGramsText.textContent = hasRemainder
-          ? `~${equitableBase} g c/u (reparto equitativo)`
+          ? `~${equitableBase} g c/u`
           : `${equitableBase} g c/u`;
       }
     }
@@ -370,7 +493,15 @@ export function initMixBuilderSection(): void {
       kraftProgressFill.classList.toggle('is-complete', count >= max && count > 0);
     }
 
-    // Estado vacío vs. chips removibles
+    if (surpriseLabel) {
+      surpriseLabel.textContent =
+        count >= max
+          ? 'Otro mix sorpresa'
+          : count > 0
+            ? 'Completar con sabores sorpresa'
+            : 'Sorpréndeme con un mix';
+    }
+
     if (chipsEmpty && chipsList) {
       if (count === 0) {
         chipsEmpty.hidden = false;
@@ -395,8 +526,8 @@ export function initMixBuilderSection(): void {
           thumb.className = 'gm-kraft-chip-img';
           thumb.src = flavor.imgCalcomania || FALLBACK_IMAGE_SVG;
           thumb.alt = '';
-          thumb.width = 28;
-          thumb.height = 28;
+          thumb.width = 24;
+          thumb.height = 24;
           thumb.onerror = () => {
             thumb.onerror = null;
             thumb.src = FALLBACK_IMAGE_SVG;
@@ -411,9 +542,7 @@ export function initMixBuilderSection(): void {
 
           const gramsSpan = document.createElement('span');
           gramsSpan.className = 'gm-kraft-chip-grams';
-          gramsSpan.textContent = hasStockIssue
-            ? `${grams} g (stock: ${flavor.stockGramos} g)`
-            : `${grams} g`;
+          gramsSpan.textContent = `${grams} g`;
 
           textWrap.append(nameSpan, gramsSpan);
 
@@ -439,8 +568,137 @@ export function initMixBuilderSection(): void {
     }
   }
 
-  /** Actualiza tanto el botón CTA principal como la barra fija inferior en móvil. */
+  function renderMobileSheet(): void {
+    if (!mobileSheet || !mobileSheetList || !mobileSheetEmpty || !mobileToggleBtn) return;
+
+    mobileSheet.hidden = !state.mobileSheetOpen;
+    mobileToggleBtn.setAttribute('aria-expanded', String(state.mobileSheetOpen));
+
+    const is80gBatch = state.mode === 'individual-80g' && state.editingUid === null;
+    mobileSheetList.innerHTML = '';
+
+    if (is80gBatch) {
+      const { entries, totalBags } = getQuick80gTotals();
+      if (mobileSheetTitle) {
+        mobileSheetTitle.textContent = `Bolsitas de 80 g (${totalBags})`;
+      }
+      mobileSheetEmpty.hidden = entries.length > 0;
+      const frag = document.createDocumentFragment();
+      for (const entry of entries) {
+        const li = document.createElement('li');
+        li.className = 'gm-doypack-quick-item';
+        const left = document.createElement('div');
+        left.className = 'gm-doypack-quick-left';
+        const q = document.createElement('span');
+        q.className = 'gm-doypack-quick-qty gm-tabular-nums';
+        q.textContent = `${entry.quantity}×`;
+        const n = document.createElement('span');
+        n.className = 'gm-doypack-quick-name';
+        n.textContent = entry.product.nombre;
+        left.append(q, n);
+
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'gm-doypack-quick-remove';
+        rm.setAttribute('aria-label', `Quitar ${entry.product.nombre}`);
+        rm.appendChild(createCloseIconSvg());
+        rm.addEventListener('click', () => {
+          state.quick80g.delete(entry.product.id);
+          renderAll(true);
+        });
+        li.append(left, rm);
+        frag.appendChild(li);
+      }
+      mobileSheetList.appendChild(frag);
+      return;
+    }
+
+    if (mobileSheetTitle) {
+      mobileSheetTitle.textContent = `Bolsa ${state.tier.label} (${state.selectedFlavors.length}/${state.tier.maxFlavors})`;
+    }
+    mobileSheetEmpty.hidden = state.selectedFlavors.length > 0;
+    const dist = distributeGramsEquitably(state.tier.grams, state.selectedFlavors.length);
+    const frag = document.createDocumentFragment();
+    state.selectedFlavors.forEach((flavor, idx) => {
+      const li = document.createElement('li');
+      li.className = 'gm-doypack-quick-item';
+      const left = document.createElement('div');
+      left.className = 'gm-doypack-quick-left';
+      const g = document.createElement('span');
+      g.className = 'gm-doypack-quick-qty gm-tabular-nums';
+      g.textContent = `${dist[idx] ?? 0}g`;
+      const n = document.createElement('span');
+      n.className = 'gm-doypack-quick-name';
+      n.textContent = flavor.nombre;
+      left.append(g, n);
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'gm-doypack-quick-remove';
+      rm.setAttribute('aria-label', `Quitar ${flavor.nombre}`);
+      rm.appendChild(createCloseIconSvg());
+      rm.addEventListener('click', () => removeFlavorById(flavor.id));
+      li.append(left, rm);
+      frag.appendChild(li);
+    });
+    mobileSheetList.appendChild(frag);
+  }
+
   function renderActionBars(): void {
+    const is80gBatch = state.mode === 'individual-80g' && state.editingUid === null;
+
+    if (is80gBatch) {
+      const { totalBags, totalClp } = getQuick80gTotals();
+      const canSubmit = totalBags > 0;
+
+      let ctaLabel = 'Añadir bolsitas al carrito';
+      if (state.justSubmitted) {
+        ctaLabel = '¡Agregadas al carrito!';
+      } else if (totalBags === 1) {
+        ctaLabel = `Añadir 1 bolsita (${formatClp(totalClp)})`;
+      } else if (totalBags > 1) {
+        ctaLabel = `Añadir ${totalBags} bolsitas (${formatClp(totalClp)})`;
+      }
+
+      if (mainCtaBtn && mainCtaText) {
+        mainCtaBtn.disabled = !canSubmit;
+        mainCtaBtn.setAttribute('aria-disabled', String(!canSubmit));
+        mainCtaBtn.classList.toggle('gm-mb-submit--confirmed', state.justSubmitted);
+        mainCtaText.textContent = ctaLabel;
+      }
+
+      if (mainCtaHint) {
+        if (state.justSubmitted) {
+          mainCtaHint.textContent = '¡Listo! Puedes seguir sumando más sabores o ir al carrito.';
+          mainCtaHint.dataset.state = 'success';
+        } else if (!canSubmit) {
+          mainCtaHint.textContent = 'Usa + en cualquier sabor del catálogo para sumar bolsitas de 80 g.';
+          mainCtaHint.dataset.state = 'muted';
+        } else {
+          mainCtaHint.textContent = 'Listas para agregar todas juntas a tu carrito.';
+          mainCtaHint.dataset.state = 'ready';
+        }
+      }
+
+      if (mobileBar && mobileTitle && mobileProgress && mobileSubmitBtn && mobileSubmitText) {
+        mobileBar.classList.toggle('is-ready', canSubmit);
+        mobileTitle.textContent = `Bolsitas 80 g · ${formatClp(totalClp)}`;
+        mobileProgress.textContent =
+          totalBags === 0
+            ? '0 bolsitas · Toca + en tus sabores'
+            : totalBags === 1
+              ? '1 bolsita lista · Toca para ver detalle'
+              : `${totalBags} bolsitas listas · Toca para ver detalle`;
+        mobileSubmitBtn.disabled = !canSubmit;
+        mobileSubmitBtn.setAttribute('aria-disabled', String(!canSubmit));
+        mobileSubmitText.textContent = state.justSubmitted ? '¡Listo!' : 'Añadir';
+      }
+
+      renderMobileSheet();
+      return;
+    }
+
+    // Flujo de Mix Grande (500 g–3 kg) o edición individual de 80 g
     const validation = validateMixForCart({
       tier: state.tier,
       profile: state.profile,
@@ -448,20 +706,15 @@ export function initMixBuilderSection(): void {
     });
 
     const priceLabel = formatClp(state.tier.priceClp);
-    const is80g = isDoypackTier(state.tier);
     const count = state.selectedFlavors.length;
     const max = state.tier.maxFlavors;
     const equitableGrams = calculateEquitableGramsPerFlavor(state.tier.grams, count);
 
-    let ctaLabel = '';
+    let ctaLabel = `Añadir al carrito (${priceLabel})`;
     if (state.justSubmitted) {
       ctaLabel = state.editingUid ? '¡Cambios guardados!' : '¡Agregado al carrito!';
     } else if (state.editingUid) {
       ctaLabel = `Guardar cambios (${priceLabel})`;
-    } else if (is80g) {
-      ctaLabel = `Añadir bolsita de 80 g (${priceLabel})`;
-    } else {
-      ctaLabel = `Añadir al carrito (${priceLabel})`;
     }
 
     if (mainCtaBtn && mainCtaText) {
@@ -473,55 +726,47 @@ export function initMixBuilderSection(): void {
 
     if (mainCtaHint) {
       if (state.justSubmitted) {
-        mainCtaHint.textContent = 'Puedes seguir armando otra bolsa o abrir tu carrito arriba.';
+        mainCtaHint.textContent = 'Puedes armar otra bolsa o revisar tu carrito.';
         mainCtaHint.dataset.state = 'success';
       } else if (!validation.canSubmit && validation.reason) {
         mainCtaHint.textContent = validation.reason;
         mainCtaHint.dataset.state = validation.stockIssues.length > 0 ? 'error' : 'muted';
-      } else if (is80g) {
-        mainCtaHint.textContent = 'Listo para ir directo al carrito.';
-        mainCtaHint.dataset.state = 'ready';
       } else {
-        mainCtaHint.textContent = `Puedes añadir tu bolsa ahora (${count}/${max} sabores · ${equitableGrams} g c/u) o sumar más sabores.`;
+        mainCtaHint.textContent =
+          state.tier.id === '80g'
+            ? 'Bolsita lista para guardar cambios.'
+            : `Lista para añadir (${count}/${max} sabores · ${equitableGrams} g c/u).`;
         mainCtaHint.dataset.state = 'ready';
       }
     }
 
-    if (jumpCatalogBtn) {
-      jumpCatalogBtn.hidden = count >= max;
-    }
-
-    // Barra fija inferior en móvil
     if (mobileBar && mobileTitle && mobileProgress && mobileSubmitBtn && mobileSubmitText) {
       mobileBar.classList.toggle('is-ready', validation.canSubmit);
       mobileTitle.textContent = `${state.tier.label} · ${priceLabel}`;
 
       if (requiresProfileSelection(state.tier) && (!state.profile || state.profile === 'libre')) {
-        mobileProgress.textContent = 'Paso 1: elige Mix Dulce/Ácido o Salado';
+        mobileProgress.textContent = 'Elige Mix Dulce/Ácido o Salado';
       } else if (count === 0) {
-        mobileProgress.textContent = is80g
-          ? '0/1 sabor · Toca un sabor abajo'
-          : `0/${max} sabores · Toca sabores en el catálogo`;
+        mobileProgress.textContent = `0/${max} sabores · Toca sabores en el catálogo`;
       } else {
-        mobileProgress.textContent = is80g
-          ? '1/1 sabor · 80 g'
-          : `${count}/${max} sabores · ${equitableGrams} g c/u`;
+        mobileProgress.textContent = `${count}/${max} sabores · Toca para ver detalle`;
       }
 
       mobileSubmitBtn.disabled = !validation.canSubmit;
       mobileSubmitBtn.setAttribute('aria-disabled', String(!validation.canSubmit));
-      mobileSubmitBtn.classList.toggle('gm-mb-submit--confirmed', state.justSubmitted);
       mobileSubmitText.textContent = state.justSubmitted
         ? '¡Listo!'
         : state.editingUid
           ? 'Guardar'
-          : 'Añadir al carrito';
+          : 'Añadir';
     }
+
+    renderMobileSheet();
   }
 
-  /** Re-renderiza toda la vista y notifica el contexto actualizado al catálogo. */
   function renderAll(shouldEmitContext = true): void {
     renderEditBanner();
+    renderModeTabs();
     renderTierSelector();
     renderProfileSelector();
     renderDoypackView();
@@ -534,65 +779,69 @@ export function initMixBuilderSection(): void {
     }
   }
 
-  /** Cambia el tramo activo (`80g` a `3kg`) aplicando reglas de transición limpias. */
-  function selectTier(tierId: BagSizeId): void {
-    const nextTier = getBagTierById(tierId);
-    if (nextTier.id === state.tier.id) return;
-
-    const was80g = isDoypackTier(state.tier);
-    const willBe80g = isDoypackTier(nextTier);
-
-    state.tier = nextTier;
+  function switchMode(nextMode: BuilderMode): void {
+    if (state.mode === nextMode) return;
+    state.mode = nextMode;
+    state.editingUid = null;
     state.justSubmitted = false;
+    state.mobileSheetOpen = false;
     clearAlert();
 
-    if (willBe80g) {
-      // Al pasar a 80 g (Doypack), el perfil vuelve a ser libre y conservamos máximo 1 sabor
+    if (nextMode === 'individual-80g') {
+      state.tier = getBagTierById('80g');
       state.profile = 'libre';
-      const reconciled = reconcileFlavorsForChange({
-        selectedFlavors: state.selectedFlavors,
-        targetTier: nextTier,
-        targetProfile: 'libre',
-      });
-      state.selectedFlavors = reconciled.kept;
-      if (reconciled.trimmedByLimitCount > 0) {
-        setAlert(
-          'info',
-          'En 80 g solo entra 1 sabor: mantuvimos el primer sabor de tu selección.'
-        );
-      }
-    } else if (was80g) {
-      // Al subir de 80 g a 500 g+, exigimos elegir explícitamente el perfil obligatorio
-      state.profile = null;
-      if (state.selectedFlavors.length > 0) {
-        state.selectedFlavors = [];
-        setAlert(
-          'info',
-          `Elegiste ${nextTier.label}. Selecciona ahora si quieres Mix Dulce / Ácido o Mix Salado.`
-        );
-      }
     } else {
-      // Cambio entre dos bolsas Kraft (ej. 1kg -> 500g): conservamos perfil y ajustamos cupo
+      state.tier = getBagTierById(state.lastLargeTierId);
+      if (state.profile !== 'dulce-acido' && state.profile !== 'salado') {
+        state.profile = 'dulce-acido';
+      }
       const reconciled = reconcileFlavorsForChange({
         selectedFlavors: state.selectedFlavors,
-        targetTier: nextTier,
+        targetTier: state.tier,
         targetProfile: state.profile,
       });
       state.selectedFlavors = reconciled.kept;
-      if (reconciled.trimmedByLimitCount > 0) {
-        setAlert(
-          'warn',
-          `Ajustamos tu selección a los primeros ${nextTier.maxFlavors} sabores permitidos en ${nextTier.label}.`
-        );
-      }
     }
 
     renderAll(true);
   }
 
-  /** Selecciona el perfil obligatorio (`dulce-acido` o `salado`) para tramos >= 500 g. */
+  function selectTier(tierId: BagSizeId): void {
+    if (tierId === '80g') {
+      switchMode('individual-80g');
+      return;
+    }
+
+    const nextTier = getBagTierById(tierId);
+    state.lastLargeTierId = nextTier.id;
+    state.mode = 'mix-grande';
+    state.tier = nextTier;
+    state.justSubmitted = false;
+    clearAlert();
+
+    if (state.profile !== 'dulce-acido' && state.profile !== 'salado') {
+      state.profile = 'dulce-acido';
+    }
+
+    const reconciled = reconcileFlavorsForChange({
+      selectedFlavors: state.selectedFlavors,
+      targetTier: nextTier,
+      targetProfile: state.profile,
+    });
+    state.selectedFlavors = reconciled.kept;
+
+    if (reconciled.trimmedByLimitCount > 0) {
+      setAlert(
+        'warn',
+        `Ajustamos tu selección a los primeros ${nextTier.maxFlavors} sabores permitidos en ${nextTier.label}.`
+      );
+    }
+
+    renderAll(true);
+  }
+
   function selectProfile(profile: MixProfile): void {
-    if (!requiresProfileSelection(state.tier)) return;
+    if (state.mode !== 'mix-grande') return;
     if (state.profile === profile) return;
 
     state.profile = profile;
@@ -616,7 +865,6 @@ export function initMixBuilderSection(): void {
     renderAll(true);
   }
 
-  /** Quita un sabor elegido (desde el chip o desde Doypack 80 g). */
   function removeFlavorById(productId: string): void {
     state.selectedFlavors = state.selectedFlavors.filter((item) => item.id !== productId);
     state.justSubmitted = false;
@@ -624,18 +872,22 @@ export function initMixBuilderSection(): void {
     renderAll(true);
   }
 
-  /** Vacía todos los sabores elegidos manteniendo el formato y perfil actuales. */
   function clearSelectedFlavors(): void {
-    state.selectedFlavors = [];
+    if (state.mode === 'individual-80g' && state.editingUid === null) {
+      state.quick80g.clear();
+      state.preview80gProductId = null;
+    } else {
+      state.selectedFlavors = [];
+    }
     state.justSubmitted = false;
     clearAlert();
     renderAll(true);
   }
 
-  /** Cancela el modo edición y deja el armador limpio. */
   function cancelEditMode(): void {
     state.editingUid = null;
     state.selectedFlavors = [];
+    state.mode = 'individual-80g';
     state.tier = getBagTierById('80g');
     state.profile = 'libre';
     state.justSubmitted = false;
@@ -643,13 +895,90 @@ export function initMixBuilderSection(): void {
     renderAll(true);
   }
 
-  /** Procesa la adición de un sabor al recibir `catalogo:saborSeleccionado`. */
+  async function handleQuick80gQuantityChange(
+    productId: string,
+    delta: 1 | -1
+  ): Promise<void> {
+    if (state.mode !== 'individual-80g') {
+      switchMode('individual-80g');
+    }
+
+    state.justSubmitted = false;
+
+    if (state.editingUid !== null) {
+      if (delta > 0) {
+        await handleCatalogFlavorSelected(productId);
+      } else {
+        removeFlavorById(productId);
+      }
+      return;
+    }
+
+    const candidate = await productLookup.getById(productId);
+    if (!candidate) return;
+
+    const current = state.quick80g.get(productId)?.quantity ?? 0;
+    const maxQty = getMax80gQuantityForProduct(candidate);
+
+    if (delta > 0) {
+      if (maxQty <= 0) {
+        setAlert('error', `${candidate.nombre} está agotado por el momento.`);
+        return;
+      }
+      if (current >= maxQty) {
+        setAlert(
+          'warn',
+          `Alcanzaste el máximo disponible hoy para ${candidate.nombre} (${maxQty} bolsitas).`
+        );
+        return;
+      }
+      state.quick80g.set(productId, { product: candidate, quantity: current + 1 });
+      state.preview80gProductId = productId;
+      clearAlert();
+      renderAll(true);
+      triggerSpringClass(doypackPouch, 'gm-spring-pop');
+      triggerSpringClass(doypackStickerSlot, 'gm-spring-pop');
+    } else {
+      const next = current - 1;
+      if (next <= 0) {
+        state.quick80g.delete(productId);
+        if (state.preview80gProductId === productId) {
+          state.preview80gProductId = null;
+        }
+      } else {
+        state.quick80g.set(productId, { product: candidate, quantity: next });
+        state.preview80gProductId = productId;
+      }
+      clearAlert();
+      renderAll(true);
+    }
+  }
+
   async function handleCatalogFlavorSelected(productId: string): Promise<void> {
     state.justSubmitted = false;
-    const candidate = await productLookup.getById(productId);
 
+    // En modo 80 g rápido (sin edición), tocar un sabor suma +1 bolsita
+    if (state.mode === 'individual-80g' && state.editingUid === null) {
+      await handleQuick80gQuantityChange(productId, 1);
+      return;
+    }
+
+    const candidate = await productLookup.getById(productId);
     if (!candidate) {
-      setAlert('error', 'No pudimos encontrar ese sabor en el inventario. Recarga e intenta de nuevo.');
+      setAlert('error', 'No pudimos encontrar ese sabor en el inventario.');
+      return;
+    }
+
+    // En edición individual de 80 g, reemplaza limpiamente el sabor elegido
+    if (state.mode === 'individual-80g' && state.editingUid !== null) {
+      if (!candidate.activo || candidate.stockGramos < 80) {
+        setAlert('error', `${candidate.nombre} está agotado por el momento.`);
+        return;
+      }
+      state.selectedFlavors = [candidate];
+      clearAlert();
+      renderAll(true);
+      triggerSpringClass(doypackPouch, 'gm-spring-pop');
       return;
     }
 
@@ -661,8 +990,7 @@ export function initMixBuilderSection(): void {
     });
 
     if (!check.ok) {
-      setAlert('error', check.message ?? 'No se pudo agregar este sabor a tu bolsa.');
-      // Si faltaba elegir perfil en 500 g+, llevamos al cliente al paso de perfil
+      setAlert('error', check.message ?? 'No se pudo agregar este sabor.');
       if (check.code === 'PROFILE_REQUIRED' && profileStep) {
         profileStep.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
@@ -671,34 +999,57 @@ export function initMixBuilderSection(): void {
 
     state.selectedFlavors = [...state.selectedFlavors, candidate];
 
-    // Verificamos si con el reparto actual algún sabor necesita más sabores para cubrir stock
     const stockIssues = findMixStockIssues(state.tier, state.selectedFlavors);
     if (stockIssues.length > 0) {
       const issue = stockIssues[0];
       setAlert(
         'warn',
-        `Agregamos ${candidate.nombre}. Como ${issue.nombre} tiene ${issue.availableGrams} g de stock y ahora le tocan ${issue.requiredGrams} g, suma otro sabor para repartir el peso.`
+        `Agregamos ${candidate.nombre}. Suma otro sabor para repartir mejor el peso disponible de ${issue.nombre}.`
       );
     } else {
       clearAlert();
     }
 
     renderAll(true);
-
-    if (isDoypackTier(state.tier)) {
-      triggerSpringClass(doypackPouch, 'gm-spring-pop');
-      triggerSpringClass(doypackStickerSlot, 'gm-spring-pop');
-    } else {
-      triggerSpringClass(kraftSvg, 'gm-spring-pop');
-    }
-
-    if (state.selectedFlavors.length >= state.tier.maxFlavors) {
-      triggerSpringClass(mainCtaBtn, 'is-ready-pulse', 1000);
-      triggerSpringClass(mobileSubmitBtn, 'is-ready-pulse', 1000);
-    }
+    triggerSpringClass(kraftSvg, 'gm-spring-pop');
   }
 
-  /** Precarga una bolsa existente al recibir `carrito:editarItem`. */
+  async function handleSurpriseMix(): Promise<void> {
+    if (state.mode !== 'mix-grande') return;
+
+    const targetProfile: MixProfile =
+      state.profile === 'salado' ? 'salado' : 'dulce-acido';
+    state.profile = targetProfile;
+
+    const allProducts = await productLookup.getAll();
+    const picked = pickSurpriseFlavors({
+      allProducts,
+      tier: state.tier,
+      profile: targetProfile,
+      existingFlavors: state.selectedFlavors,
+    });
+
+    if (picked.length === 0) {
+      setAlert(
+        'warn',
+        `No encontramos suficientes sabores disponibles para armar un ${MIX_PROFILE_LABELS[targetProfile]} sorpresa.`
+      );
+      return;
+    }
+
+    state.selectedFlavors = picked;
+    state.justSubmitted = false;
+    clearAlert();
+    renderAll(true);
+    triggerSpringClass(kraftSvg, 'gm-spring-pop');
+    burstButtonConfetti(surpriseBtn, targetProfile === 'salado' ? 'salty' : 'party');
+
+    showCandyToast({
+      message: `¡Armamos un ${MIX_PROFILE_LABELS[targetProfile]} sorpresa de ${picked.length} sabor(es)!`,
+      tone: 'sky',
+    });
+  }
+
   async function handleEditItemFromCart(item: MixItemDTO): Promise<void> {
     await productLookup.preload();
 
@@ -714,25 +1065,69 @@ export function initMixBuilderSection(): void {
 
     state.editingUid = item.uid;
     state.tier = tier;
+    state.mode = isDoypackTier(tier) ? 'individual-80g' : 'mix-grande';
+    if (!isDoypackTier(tier)) {
+      state.lastLargeTierId = tier.id;
+    }
     state.profile = requiresProfileSelection(tier)
-      ? (item.profile === 'salado' ? 'salado' : 'dulce-acido')
+      ? item.profile === 'salado'
+        ? 'salado'
+        : 'dulce-acido'
       : 'libre';
     state.selectedFlavors = hydratedFlavors;
     state.justSubmitted = false;
 
     setAlert(
       'info',
-      `Editando tu bolsa de ${tier.label}. Modifica los sabores que quieras y presiona "Guardar cambios".`
+      `Editando tu bolsa de ${tier.label}. Modifica tus sabores y presiona "Guardar cambios".`
     );
 
     renderAll(true);
-
-    // Desplazamiento suave hasta el armador para que el cliente edite de inmediato
     root?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  /** Emite `mix:agregadoAlCarrito` tras validar todas las reglas de negocio. */
   function submitMixToCart(): void {
+    const is80gBatch = state.mode === 'individual-80g' && state.editingUid === null;
+
+    if (is80gBatch) {
+      const { entries, totalBags, totalClp } = getQuick80gTotals();
+      if (totalBags === 0) return;
+
+      const tier80 = getBagTierById('80g');
+      const batchItems = entries.map((entry) => ({
+        quantity: entry.quantity,
+        item: buildMixItemDTO({
+          tier: tier80,
+          profile: 'libre',
+          selectedFlavors: [entry.product],
+        }),
+      }));
+
+      eventBus.emit('mix:loteAgregadoAlCarrito', { items: batchItems });
+
+      state.quick80g.clear();
+      state.preview80gProductId = null;
+      state.justSubmitted = true;
+      state.mobileSheetOpen = false;
+
+      setAlert(
+        'success',
+        totalBags === 1
+          ? `¡Agregamos 1 bolsita de 80 g (${formatClp(totalClp)}) al carrito!`
+          : `¡Agregamos ${totalBags} bolsitas de 80 g (${formatClp(totalClp)}) al carrito!`
+      );
+
+      renderAll(true);
+      burstButtonConfetti(mainCtaBtn, 'party');
+
+      if (submitFeedbackTimer !== null) window.clearTimeout(submitFeedbackTimer);
+      submitFeedbackTimer = window.setTimeout(() => {
+        state.justSubmitted = false;
+        renderActionBars();
+      }, FEEDBACK_TIMEOUT_MS);
+      return;
+    }
+
     const validation = validateMixForCart({
       tier: state.tier,
       profile: state.profile,
@@ -740,12 +1135,12 @@ export function initMixBuilderSection(): void {
     });
 
     if (!validation.canSubmit) {
-      setAlert('error', validation.reason ?? 'Revisa tu selección antes de añadir al carrito.');
+      setAlert('error', validation.reason ?? 'Revisa tu selección antes de añadir.');
       return;
     }
 
     const effectiveProfile: MixProfile = requiresProfileSelection(state.tier)
-      ? (state.profile ?? 'dulce-acido')
+      ? state.profile ?? 'dulce-acido'
       : 'libre';
 
     const wasEdit = state.editingUid !== null;
@@ -756,49 +1151,40 @@ export function initMixBuilderSection(): void {
       selectedFlavors: state.selectedFlavors,
     });
 
-    // Emitimos la bolsa terminada hacia el módulo `carrito`
-    eventBus.emit('mix:agregadoAlCarrito', {
-      item,
-      isEdit: wasEdit,
-    });
+    eventBus.emit('mix:agregadoAlCarrito', { item, isEdit: wasEdit });
 
-    // Reiniciamos selección para permitir armar la siguiente bolsa y mostramos confirmación breve
     state.editingUid = null;
     state.selectedFlavors = [];
     state.justSubmitted = true;
+    state.mobileSheetOpen = false;
 
     setAlert(
       'success',
       wasEdit
-        ? `¡Listo! Actualizamos tu bolsa de ${item.tierId} en el carrito.`
+        ? `¡Actualizamos tu bolsa de ${item.tierId} en el carrito!`
         : `¡Agregamos tu bolsa de ${item.tierId} (${formatClp(item.priceClp)}) al carrito!`
     );
 
     renderAll(true);
+    burstButtonConfetti(mainCtaBtn, effectiveProfile === 'salado' ? 'salty' : 'party');
 
-    showCandyToast({
-      message: wasEdit
-        ? `¡Bolsa ${item.tierId} actualizada en tu carrito!`
-        : `¡Bolsa ${item.tierId} agregada al carrito!`,
-      tone: 'mint',
-      actionLabel: 'Abrir carrito',
-      onAction: () => {
-        eventBus.emit('carrito:abrirDrawer', { open: true });
-      },
-    });
-
-    if (submitFeedbackTimer !== null) {
-      window.clearTimeout(submitFeedbackTimer);
-    }
+    if (submitFeedbackTimer !== null) window.clearTimeout(submitFeedbackTimer);
     submitFeedbackTimer = window.setTimeout(() => {
       state.justSubmitted = false;
       renderActionBars();
     }, FEEDBACK_TIMEOUT_MS);
   }
 
-  // ==========================================================================
-  // LISTENERS DE INTERFAZ (CLICS DEL USUARIO)
-  // ==========================================================================
+  // Listeners de UI
+  for (const tab of modeTabs) {
+    tab.addEventListener('click', () => {
+      const nextMode = tab.dataset.mbMode as BuilderMode | undefined;
+      if (nextMode === 'individual-80g' || nextMode === 'mix-grande') {
+        switchMode(nextMode);
+      }
+    });
+  }
+
   for (const btn of tierButtons) {
     btn.addEventListener('click', () => {
       const tierId = btn.dataset.mbTier as BagSizeId | undefined;
@@ -817,30 +1203,47 @@ export function initMixBuilderSection(): void {
     });
   }
 
+  surpriseBtn?.addEventListener('click', () => {
+    void handleSurpriseMix();
+  });
+
   doypackClearBtn?.addEventListener('click', clearSelectedFlavors);
   clearAllBtn?.addEventListener('click', clearSelectedFlavors);
   cancelEditBtn?.addEventListener('click', cancelEditMode);
   alertCloseBtn?.addEventListener('click', clearAlert);
-
   mainCtaBtn?.addEventListener('click', submitMixToCart);
   mobileSubmitBtn?.addEventListener('click', submitMixToCart);
 
-  // ==========================================================================
-  // SUSCRIPCIONES AL EVENTBUS DESACOPLADO
-  // ==========================================================================
+  mobileToggleBtn?.addEventListener('click', () => {
+    state.mobileSheetOpen = !state.mobileSheetOpen;
+    renderMobileSheet();
+  });
+
+  mobileSheetClose?.addEventListener('click', () => {
+    state.mobileSheetOpen = false;
+    renderMobileSheet();
+  });
+
+  // Suscripciones al EventBus
   eventBus.on('catalogo:saborSeleccionado', ({ productId }) => {
     void handleCatalogFlavorSelected(productId);
+  });
+
+  eventBus.on('catalogo:quitarSabor', ({ productId }) => {
+    removeFlavorById(productId);
+  });
+
+  eventBus.on('catalogo:cantidad80gCambiada', ({ productId, delta }) => {
+    void handleQuick80gQuantityChange(productId, delta);
   });
 
   eventBus.on('carrito:editarItem', ({ item }) => {
     void handleEditItemFromCart(item);
   });
 
-  // Arranque inicial: precarga inventario en segundo plano, dibuja UI y sincroniza catálogo
+  // Arranque inicial
   void productLookup.preload();
   renderAll(true);
-
-  // Garantiza sincronización inicial aunque `catalogo` monte su script justo después en la página
   window.setTimeout(() => {
     emitMixContext();
   }, 0);

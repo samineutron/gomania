@@ -2,56 +2,39 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Componente visual Astro del módulo `catalogo` para GoManía SpA.
- * Renderiza el encabezado del catálogo, buscador instantáneo, chips de filtros
- * jerárquicos (Todos / Gomitas / Maní y sus subcategorías dinámicas), banner
- * contextual del mix activo y los 5 estados completos (ideal, vacío, carga
- * con 8 skeletons, error con botón "Reintentar" y "Agotado" si stock < 80 g).
+ * Componente visual Astro del módulo `catalogo` (Fase 2 UX):
+ * - Grilla responsive dentro de la mesa de armado (`2` col móvil, `3` col
+ *   escritorio junto al armador sticky).
+ * - Buscador instantáneo y chips jerárquicos (`Todos / Gomitas / Maní` +
+ *   subfiltros `Dulce / Ácido / Salado`).
+ * - Selectores `− [qty] +` en modo Bolsitas 80 g y toggle agregar/quitar en
+ *   Mix Grande.
+ * - Micro-ficha rápida de sabor (modal accesible con foto real macro, perfil
+ *   sensorial Dulzor/Acidez/Crocantez y nota de alérgenos).
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - Títulos y subtítulos de la sección en el HTML de abajo.
- * - Espaciados o columnas de la grilla en el bloque `<style is:global>`
- *   (todos los colores usan exclusivamente variables de `src/shared/tokens.css`,
- *   así que cambiar `data-theme` en `<html>` actualiza todo automáticamente).
+ * - Títulos y textos en el HTML; estilos encapsulados en `<style is:global>`.
  *
  * CON QUÉ MÓDULO CONECTA:
- * - Se monta en el contenedor `#catalogo` de `src/pages/index.astro`.
+ * - Se monta en `#catalogo` dentro de `.gm-shop-workbench` (`src/pages/index.astro`).
  * - Ejecuta `initCatalogoSection()` desde `./catalogo.client.ts`.
- * - Se comunica con `mix-builder` vía `EventBus` y lee inventario a través de
- *   la fachada `src/features/catalogo/index.ts`.
  * ============================================================================
  */
 ---
 
 <div id="catalogo-module" class="gm-cat-wrapper" aria-labelledby="catalogo-heading">
   <div class="gm-cat-container">
-    <!-- Encabezado de sección -->
-    <header class="gm-cat-header" data-reveal>
-      <div class="gm-cat-heading-group">
-        <h2 id="catalogo-heading" class="gm-cat-title">Explora nuestros sabores</h2>
-        <p class="gm-cat-subtitle">
-          Elige gomitas dulces o ácidas y maní dulce o salado con disponibilidad actualizada.
+    <!-- Barra compacta de cabecera + buscador + filtros -->
+    <div class="gm-cat-controls">
+      <div class="gm-cat-controls-top">
+        <h3 id="catalogo-heading" class="gm-cat-title">Sabores disponibles</h3>
+        <p class="gm-cat-count gm-tabular-nums" data-cat-count aria-live="polite">
+          Cargando sabores...
         </p>
       </div>
-      <p class="gm-cat-count" data-cat-count aria-live="polite">Cargando sabores...</p>
-    </header>
 
-    <!-- Barra de controles: buscador + filtros jerárquicos -->
-    <div class="gm-cat-controls" data-reveal>
-      <!-- Buscador accesible con icono SVG inline -->
       <div class="gm-cat-search-box" role="search">
-        <svg
-          class="gm-cat-search-icon"
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
+        <svg class="gm-cat-search-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.3-4.3"></path>
         </svg>
@@ -71,107 +54,49 @@
           data-cat-clear-search
           hidden
         >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12"></path>
           </svg>
         </button>
       </div>
 
-      <!-- Nivel 1: Filtro principal (Todos | Gomitas | Maní) -->
-      <div class="gm-cat-filter-row" role="group" aria-label="Filtrar por tipo de producto">
-        <div class="gm-cat-chips" data-cat-type-chips></div>
-      </div>
-
-      <!-- Nivel 2: Subfiltro dinámico según tipo (Gomitas: Dulces/Ácidas; Maní: Dulce/Salado) -->
-      <div class="gm-cat-filter-row" role="group" aria-label="Filtrar por subcategoría de sabor">
-        <div class="gm-cat-subchips" data-cat-category-chips></div>
+      <div class="gm-cat-filters-wrap">
+        <div class="gm-cat-chips" role="group" aria-label="Filtrar por tipo de producto" data-cat-type-chips></div>
+        <div class="gm-cat-subchips" role="group" aria-label="Filtrar por subcategoría de sabor" data-cat-category-chips></div>
       </div>
     </div>
 
-    <!-- Banner contextual sincronizado con `mix-builder` (oculto si no hay mix activo) -->
+    <!-- Banner contextual del mix activo (ocultar incompatibles en Mix Grande) -->
     <div class="gm-cat-mix-banner" data-cat-mix-banner hidden role="status" aria-live="polite">
       <div class="gm-cat-mix-banner-info">
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
-          <path d="M3 6h18"></path>
-          <path d="M16 10a4 4 0 0 1-8 0"></path>
-        </svg>
         <span data-cat-mix-summary></span>
       </div>
-      <label class="gm-cat-toggle">
+      <label class="gm-cat-toggle" data-cat-hide-wrap>
         <input type="checkbox" data-cat-hide-incompatible />
         <span>Ocultar incompatibles</span>
       </label>
     </div>
 
-    <!-- ESTADO ERROR: aviso discreto con botón Reintentar -->
+    <!-- ESTADO ERROR -->
     <div class="gm-cat-error" data-cat-error hidden role="alert">
       <div class="gm-cat-error-content">
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M12 8v4M12 16h.01"></path>
         </svg>
-        <span data-cat-error-text>No pudimos actualizar el stock en línea.</span>
+        <span data-cat-error-text>No pudimos actualizar la disponibilidad en línea.</span>
       </div>
-      <button type="button" class="gm-cat-retry-btn" data-cat-retry>
-        Reintentar
-      </button>
+      <button type="button" class="gm-cat-retry-btn" data-cat-retry>Reintentar</button>
     </div>
 
-    <!-- ESTADO CARGA: grilla de 8 skeletons animados -->
+    <!-- ESTADO CARGA -->
     <div class="gm-cat-grid" data-cat-loading aria-busy="true" aria-label="Cargando sabores"></div>
 
-    <!-- ESTADO IDEAL: grilla responsive mobile-first de productos -->
+    <!-- ESTADO IDEAL -->
     <div class="gm-cat-grid" data-cat-grid hidden></div>
 
-    <!-- ESTADO VACÍO: sin resultados para búsqueda o filtros -->
+    <!-- ESTADO VACÍO -->
     <div class="gm-cat-empty" data-cat-empty hidden role="status">
-      <div class="gm-cat-empty-icon" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          width="40"
-          height="40"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.3-4.3"></path>
-          <path d="M8 11h6"></path>
-        </svg>
-      </div>
       <h3 class="gm-cat-empty-title">No encontramos ese sabor</h3>
       <p class="gm-cat-empty-text">
         Prueba con otra palabra o limpia los filtros para ver todo el catálogo disponible.
@@ -181,35 +106,82 @@
       </button>
     </div>
   </div>
+
+  <!-- MICRO-FICHA RÁPIDA DE SABOR (FOTO REAL + PERFIL SENSORIAL + ALÉRGENOS) -->
+  <div
+    class="gm-flavor-modal"
+    data-cat-detail-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gm-flavor-modal-title"
+    aria-hidden="true"
+    hidden
+  >
+    <div class="gm-flavor-modal__overlay" data-cat-detail-overlay></div>
+    <div class="gm-flavor-modal__card">
+      <button
+        type="button"
+        class="gm-flavor-modal__close"
+        data-cat-detail-close
+        aria-label="Cerrar ficha del sabor"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+
+      <div class="gm-flavor-modal__media">
+        <img
+          src=""
+          alt=""
+          class="gm-flavor-modal__photo"
+          data-cat-detail-photo
+        />
+        <img
+          src=""
+          alt=""
+          class="gm-flavor-modal__sticker"
+          data-cat-detail-sticker
+        />
+      </div>
+
+      <div class="gm-flavor-modal__body">
+        <div class="gm-cat-badges" data-cat-detail-badges></div>
+        <h3 id="gm-flavor-modal-title" class="gm-flavor-modal__title" data-cat-detail-title></h3>
+        <p class="gm-flavor-modal__status" data-cat-detail-status></p>
+
+        <!-- Escalas sensoriales -->
+        <div class="gm-flavor-modal__meters" data-cat-detail-meters></div>
+
+        <!-- Nota de alérgenos -->
+        <p class="gm-flavor-modal__allergens" data-cat-detail-allergens></p>
+
+        <button
+          type="button"
+          class="gm-flavor-modal__cta"
+          data-cat-detail-action
+        >
+          Sumar a mi pedido
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
   import { initCatalogoSection } from './catalogo.client';
-
-  // Inicializa el módulo al cargar la página (y soporta navegaciones Astro si se activan)
   initCatalogoSection();
 </script>
 
 <style is:global>
-  /* ==========================================================================
-   * ESTILOS ENCAPSULADOS DEL MÓDULO `catalogo` (#catalogo-module)
-   * Usa EXCLUSIVAMENTE tokens de `src/shared/tokens.css` para respetar los 3
-   * temas (`impacto-rosado`, `candy-limpio`, `pop-dual`).
-   * ========================================================================== */
-
   #catalogo-module.gm-cat-wrapper {
-    background-color: var(--bg-canvas);
     color: var(--text-main);
-    padding: 2rem 0.75rem 3.25rem;
   }
 
   #catalogo-module .gm-cat-container {
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1rem;
   }
 
   #catalogo-module .gm-sr-only {
@@ -224,55 +196,35 @@
     border: 0;
   }
 
-  /* Encabezado */
-  #catalogo-module .gm-cat-header {
+  /* Barra de búsqueda y filtros */
+  #catalogo-module .gm-cat-controls {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    background-color: var(--bg-surface);
+    padding: 1rem;
+    border-radius: var(--radius-xl);
+    border: var(--border-width) solid var(--border-color);
+    box-shadow: var(--shadow-sm);
   }
 
-  #catalogo-module .gm-cat-eyebrow {
-    display: inline-block;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--brand-pink);
-    margin-bottom: 0.25rem;
+  #catalogo-module .gm-cat-controls-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
 
   #catalogo-module .gm-cat-title {
     font-family: var(--font-display);
-    font-size: var(--text-3xl);
-    line-height: 1.1;
-    margin: 0;
+    font-size: 1.25rem;
     color: var(--text-main);
   }
 
-  #catalogo-module .gm-cat-subtitle {
-    margin: 0.35rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    max-width: 56ch;
-  }
-
   #catalogo-module .gm-cat-count {
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.82rem;
+    font-weight: 700;
     color: var(--text-muted);
-  }
-
-  /* Controles de búsqueda y filtros */
-  #catalogo-module .gm-cat-controls {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    background-color: var(--bg-surface);
-    padding: 1rem;
-    border-radius: var(--radius-lg, 1rem);
-    border: var(--border-width, 1px) solid var(--border-subtle, rgba(17, 24, 39, 0.1));
-    box-shadow: var(--shadow-sm, 0 2px 8px rgba(17, 24, 39, 0.05));
   }
 
   #catalogo-module .gm-cat-search-box {
@@ -290,154 +242,146 @@
 
   #catalogo-module .gm-cat-search-input {
     width: 100%;
-    min-height: 46px;
-    padding: 0.65rem 2.75rem 0.65rem 2.75rem;
-    border-radius: var(--radius-md, 0.75rem);
-    border: var(--border-width, 1px) solid var(--border-subtle, rgba(17, 24, 39, 0.16));
+    min-height: 44px;
+    padding: 0.55rem 2.6rem;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-color);
     background-color: var(--bg-canvas);
     color: var(--text-main);
-    font-size: 0.95rem;
-    font-family: inherit;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    font-size: 0.92rem;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   }
 
   #catalogo-module .gm-cat-search-input:focus {
     outline: none;
-    border-color: var(--brand-sky);
+    background-color: var(--bg-surface);
+    border-color: var(--brand-sky-dark);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-sky) 22%, transparent);
   }
 
   #catalogo-module .gm-cat-search-clear {
     position: absolute;
-    right: 0.35rem;
-    min-width: 40px;
-    min-height: 40px;
+    right: 0.3rem;
+    min-width: 38px;
+    min-height: 38px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border: none;
     background: transparent;
     color: var(--text-muted);
-    cursor: pointer;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
-  #catalogo-module .gm-cat-search-clear:hover {
-    color: var(--text-main);
-    background-color: var(--bg-surface);
+  #catalogo-module .gm-cat-filters-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
   #catalogo-module .gm-cat-chips,
   #catalogo-module .gm-cat-subchips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
 
   #catalogo-module .gm-cat-chip {
-    min-height: 44px;
-    padding: 0.5rem 1.05rem;
-    border-radius: 999px;
-    border: var(--border-width, 1px) solid var(--border-subtle, rgba(17, 24, 39, 0.14));
+    min-height: 40px;
+    padding: 0.35rem 0.95rem;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-color);
     background-color: var(--bg-canvas);
     color: var(--text-main);
     font-weight: 700;
-    font-size: 0.9rem;
-    font-family: inherit;
-    cursor: pointer;
-    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    font-size: 0.84rem;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
   }
 
   #catalogo-module .gm-cat-chip:hover {
-    border-color: var(--brand-pink);
+    border-color: var(--brand-pink-dark);
   }
 
   #catalogo-module .gm-cat-chip--active {
     background-color: var(--brand-pink-dark);
     border-color: var(--brand-pink-dark);
-    color: var(--text-on-brand);
+    color: #FFFFFF;
   }
 
   #catalogo-module .gm-cat-subchip {
-    min-height: 40px;
-    padding: 0.4rem 0.9rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.14));
+    min-height: 36px;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-color);
     background-color: transparent;
     color: var(--text-muted);
-    font-weight: 600;
-    font-size: 0.85rem;
-    font-family: inherit;
-    cursor: pointer;
-    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    font-weight: 700;
+    font-size: 0.8rem;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
   }
 
   #catalogo-module .gm-cat-subchip:hover {
-    border-color: var(--brand-sky);
+    border-color: var(--brand-sky-dark);
     color: var(--text-main);
   }
 
   #catalogo-module .gm-cat-subchip--active {
     background-color: var(--brand-sky-dark);
     border-color: var(--brand-sky-dark);
-    color: var(--text-on-brand);
+    color: #FFFFFF;
   }
 
-  /* Banner contextual del mix activo */
+  /* Banner contextual */
   #catalogo-module .gm-cat-mix-banner {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius-md, 0.75rem);
-    background-color: color-mix(in srgb, var(--brand-sky) 12%, var(--bg-surface));
-    border: 1px solid color-mix(in srgb, var(--brand-sky) 35%, transparent);
+    gap: 0.65rem;
+    padding: 0.7rem 0.95rem;
+    border-radius: var(--radius-md);
+    background-color: var(--brand-sky-soft);
+    border: 1px solid color-mix(in srgb, var(--brand-sky-dark) 28%, transparent);
     color: var(--text-main);
-    font-size: 0.9rem;
+    font-size: 0.84rem;
     font-weight: 600;
   }
 
-  #catalogo-module .gm-cat-mix-banner[hidden] {
+  #catalogo-module .gm-cat-mix-banner[hidden],
+  #catalogo-module .gm-cat-toggle[hidden] {
     display: none;
-  }
-
-  #catalogo-module .gm-cat-mix-banner-info {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
   }
 
   #catalogo-module .gm-cat-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
     cursor: pointer;
-    font-size: 0.85rem;
-    color: var(--text-main);
-    min-height: 36px;
+    font-size: 0.82rem;
+    font-weight: 700;
   }
 
   #catalogo-module .gm-cat-toggle input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--brand-pink);
+    width: 17px;
+    height: 17px;
+    accent-color: var(--brand-pink-dark);
   }
 
-  /* Estado Error */
+  /* Error */
   #catalogo-module .gm-cat-error {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius-md, 0.75rem);
-    background-color: color-mix(in srgb, var(--state-error) 10%, var(--bg-surface));
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-md);
+    background-color: var(--state-error-bg);
     border: 1px solid color-mix(in srgb, var(--state-error) 35%, transparent);
     color: var(--state-error);
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     font-weight: 600;
   }
 
@@ -448,63 +392,35 @@
   #catalogo-module .gm-cat-error-content {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
   #catalogo-module .gm-cat-retry-btn {
-    min-height: 40px;
-    padding: 0.45rem 0.95rem;
-    border-radius: 999px;
-    border: 1px solid var(--state-error);
+    min-height: 38px;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--state-error);
     background-color: var(--bg-surface);
     color: var(--state-error);
     font-weight: 700;
-    font-size: 0.85rem;
-    cursor: pointer;
+    font-size: 0.82rem;
   }
 
-  #catalogo-module .gm-cat-retry-btn:hover {
-    background-color: var(--state-error);
-    color: var(--text-on-brand);
-  }
-
-  /* Grilla responsive mobile-first: 2 columnas desde móvil */
+  /* Grilla de tarjetas (2 col móvil, 3 col escritorio dentro del workbench) */
   #catalogo-module .gm-cat-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.65rem;
+    gap: 0.7rem;
   }
 
   #catalogo-module .gm-cat-grid[hidden] {
     display: none;
   }
 
-  @media (min-width: 640px) {
-    #catalogo-module.gm-cat-wrapper {
-      padding: 2.5rem 1rem 3.5rem;
-    }
-
-    #catalogo-module .gm-cat-grid {
-      gap: 1rem;
-    }
-  }
-
-  @media (min-width: 768px) {
-    #catalogo-module .gm-cat-header {
-      flex-direction: row;
-      align-items: flex-end;
-      justify-content: space-between;
-    }
-
+  @media (min-width: 720px) {
     #catalogo-module .gm-cat-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.25rem;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    #catalogo-module .gm-cat-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.95rem;
     }
   }
 
@@ -514,50 +430,30 @@
     flex-direction: column;
     justify-content: space-between;
     background-color: var(--bg-surface);
-    border-radius: var(--radius-lg, 1rem);
-    border: var(--border-width, 1px) solid var(--border-subtle, rgba(17, 24, 39, 0.1));
+    border-radius: var(--radius-lg);
+    border: var(--border-width) solid var(--border-color);
     padding: 0.65rem;
-    gap: 0.5rem;
-    box-shadow: var(--shadow-sm, 0 2px 10px rgba(17, 24, 39, 0.05));
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    gap: 0.55rem;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
   }
 
   #catalogo-module .gm-cat-card--disponible:hover {
-    transform: translateY(-5px);
-    border-color: var(--brand-sky);
-    box-shadow: 0 14px 28px color-mix(in srgb, var(--brand-pink) 13%, rgba(17, 24, 39, 0.08));
-  }
-
-  #catalogo-module .gm-cat-card--disponible:hover .gm-cat-card-img {
-    transform: scale(1.08) rotate(-2.5deg);
-  }
-
-  #catalogo-module .gm-cat-card--enter {
-    animation: gm-cat-card-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--stagger-idx, 0) * 40ms);
-  }
-
-  @keyframes gm-cat-card-in {
-    0% {
-      opacity: 0;
-      transform: translateY(14px) scale(0.97);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
+    transform: translateY(-3px);
+    border-color: var(--brand-sky-dark);
+    box-shadow: var(--shadow-md);
   }
 
   #catalogo-module .gm-cat-card--seleccionado {
-    border-color: var(--state-success);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-success) 25%, transparent);
+    border-color: var(--brand-pink-dark);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-pink) 24%, transparent);
   }
 
   #catalogo-module .gm-cat-card--agotado,
   #catalogo-module .gm-cat-card--incompatible,
   #catalogo-module .gm-cat-card--stock-insuficiente,
   #catalogo-module .gm-cat-card--cupo-lleno {
-    opacity: 0.72;
+    opacity: 0.66;
   }
 
   #catalogo-module .gm-cat-card--pulse {
@@ -565,31 +461,18 @@
     border-color: var(--brand-pink);
   }
 
-  /* Media de la card (`imgCalcomania`) */
+  /* Media con estética sticker + botón ver ficha */
   #catalogo-module .gm-cat-card-media {
     position: relative;
     aspect-ratio: 1 / 1;
-    border-radius: var(--radius-md, 0.75rem);
+    border-radius: var(--radius-md);
     background-color: var(--bg-canvas);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    padding: 0.45rem;
-  }
-
-  #catalogo-module .gm-cat-card-media::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
-    transform: translateX(-130%);
-    transition: transform 600ms ease;
-    pointer-events: none;
-  }
-
-  #catalogo-module .gm-cat-card--disponible:hover .gm-cat-card-media::after {
-    transform: translateX(130%);
+    padding: 0.5rem;
+    cursor: pointer;
   }
 
   #catalogo-module .gm-cat-card-media[data-category='dulce'] {
@@ -609,23 +492,51 @@
     height: 100%;
     object-fit: contain;
     display: block;
-    transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 5px 10px rgba(28, 22, 36, 0.12));
+    transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  #catalogo-module .gm-cat-card--disponible:hover .gm-cat-card-img {
+    transform: scale(1.07) rotate(-2deg);
+  }
+
+  #catalogo-module .gm-cat-info-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.92);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  #catalogo-module .gm-cat-info-btn:hover {
+    background-color: var(--brand-sky-dark);
+    color: #FFFFFF;
   }
 
   #catalogo-module .gm-cat-status-pill {
     position: absolute;
-    top: 0.35rem;
-    left: 0.35rem;
-    padding: 0.2rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.65rem;
+    top: 6px;
+    left: 6px;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 0.68rem;
     font-weight: 700;
-    color: var(--text-on-brand);
+    color: #FFFFFF;
     background-color: var(--text-main);
   }
 
   #catalogo-module .gm-cat-status-pill--seleccionado {
-    background-color: var(--state-success);
+    background-color: var(--brand-pink-dark);
   }
 
   #catalogo-module .gm-cat-status-pill--agotado,
@@ -638,7 +549,7 @@
     background-color: var(--state-warn);
   }
 
-  /* Cuerpo de texto de la card */
+  /* Texto de tarjeta */
   #catalogo-module .gm-cat-card-body {
     display: flex;
     flex-direction: column;
@@ -649,57 +560,51 @@
   #catalogo-module .gm-cat-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 4px;
   }
 
   #catalogo-module .gm-cat-badge {
     display: inline-block;
-    padding: 0.15rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.66rem;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    font-size: 0.68rem;
     font-weight: 700;
   }
 
-  #catalogo-module .gm-cat-badge--type {
-    background-color: var(--bg-canvas);
-    color: var(--text-main);
-  }
-
   #catalogo-module .gm-cat-badge--type[data-type='gomita'] {
-    background-color: var(--candy-lilac-bg, #EDE9FE);
-    color: var(--candy-lilac-text, #5B21B6);
+    background-color: var(--brand-pink-soft);
+    color: var(--brand-pink-dark);
   }
 
   #catalogo-module .gm-cat-badge--type[data-type='mani'] {
-    background-color: var(--brand-sky-soft, #E6F7FE);
-    color: var(--brand-sky-dark, #1689BC);
+    background-color: var(--brand-sky-soft);
+    color: var(--brand-sky-dark);
   }
 
   #catalogo-module .gm-cat-badge--dulce {
-    background-color: color-mix(in srgb, var(--brand-pink) 14%, var(--bg-surface));
-    color: var(--brand-pink-dark, var(--brand-pink));
+    background-color: var(--bg-soft);
+    color: var(--brand-pink-dark);
   }
 
   #catalogo-module .gm-cat-badge--acido {
-    background-color: var(--candy-lemon-bg, #FEF3C7);
-    color: var(--candy-lemon-text, #92400E);
+    background-color: var(--candy-sour-bg);
+    color: var(--candy-sour-text);
   }
 
   #catalogo-module .gm-cat-badge--salado {
-    background-color: var(--candy-peach-bg, #FFEDD5);
-    color: var(--candy-peach-text, #9A3412);
+    background-color: var(--kraft-bag-soft);
+    color: var(--kraft-bag-text);
   }
 
   #catalogo-module .gm-cat-card-title {
-    margin: 0.15rem 0 0;
     font-family: var(--font-display);
     font-size: 0.96rem;
     line-height: 1.2;
     color: var(--text-main);
+    margin-top: 2px;
   }
 
   #catalogo-module .gm-cat-stock {
-    margin: 0;
     font-size: 0.74rem;
     font-weight: 600;
     color: var(--text-muted);
@@ -714,245 +619,337 @@
   }
 
   #catalogo-module .gm-cat-reason {
-    margin: 0.15rem 0 0;
     font-size: 0.7rem;
-    line-height: 1.3;
+    line-height: 1.28;
     color: var(--state-error);
     font-weight: 600;
   }
 
-  /* Botón de acción (>= 44px táctil) */
+  /* Botón de acción normal / toggle */
   #catalogo-module .gm-cat-action {
     width: 100%;
     min-height: 44px;
-    padding: 0.45rem 0.5rem;
-    border-radius: var(--radius-md, 0.75rem);
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--radius-pill);
     border: none;
     background-color: var(--cta-primary);
-    color: var(--text-on-brand);
-    font-family: inherit;
+    color: var(--cta-primary-text);
     font-weight: 700;
-    font-size: 0.78rem;
-    line-height: 1.15;
+    font-size: 0.8rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
-    cursor: pointer;
-    transition: background-color 0.18s ease, transform 0.12s ease;
-  }
-
-  #catalogo-module .gm-cat-action svg {
-    width: 15px;
-    height: 15px;
-    flex-shrink: 0;
+    gap: 5px;
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
   }
 
   #catalogo-module .gm-cat-action--disponible:hover {
     background-color: var(--brand-sky-dark);
-    transform: translateY(-1px);
-  }
-
-  #catalogo-module .gm-cat-action--disponible:active,
-  #catalogo-module .gm-cat-chip:active,
-  #catalogo-module .gm-cat-subchip:active {
-    transform: scale(0.96);
   }
 
   #catalogo-module .gm-cat-action--seleccionado {
-    background-color: var(--state-success);
-    cursor: default;
+    background-color: var(--brand-pink-dark);
+    color: #FFFFFF;
   }
 
-  #catalogo-module .gm-cat-action:disabled:not(.gm-cat-action--seleccionado) {
+  #catalogo-module .gm-cat-action--seleccionado:hover {
+    background-color: var(--state-error);
+  }
+
+  #catalogo-module .gm-cat-action:disabled {
     background-color: var(--bg-canvas);
     color: var(--text-muted);
     cursor: not-allowed;
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.12));
+    border: 1px solid var(--border-color);
   }
 
-  /* Estado Carga (Skeletons pulsantes) */
+  /* Stepper rápido − [qty] + exclusivo para modo Bolsitas 80 g */
+  #catalogo-module .gm-cat-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-soft);
+    border: 1.5px solid var(--brand-pink-dark);
+  }
+
+  #catalogo-module .gm-cat-stepper-btn {
+    width: 40px;
+    min-height: 40px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-dark);
+    color: #FFFFFF;
+    font-size: 1.15rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  #catalogo-module .gm-cat-stepper-btn:hover:not(:disabled) {
+    background-color: var(--cta-primary);
+  }
+
+  #catalogo-module .gm-cat-stepper-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  #catalogo-module .gm-cat-stepper-val {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--brand-pink-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Skeletons y vacío */
   #catalogo-module .gm-cat-skeleton {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.65rem;
-    border-radius: var(--radius-lg, 1rem);
+    border-radius: var(--radius-lg);
     background-color: var(--bg-surface);
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.08));
-  }
-
-  @media (min-width: 640px) {
-    #catalogo-module .gm-cat-card {
-      padding: 0.9rem;
-      gap: 0.75rem;
-    }
-
-    #catalogo-module .gm-cat-card-media {
-      padding: 0.75rem;
-    }
-
-    #catalogo-module .gm-cat-status-pill {
-      top: 0.5rem;
-      left: 0.5rem;
-      padding: 0.25rem 0.6rem;
-      font-size: 0.72rem;
-    }
-
-    #catalogo-module .gm-cat-card-body {
-      gap: 0.35rem;
-    }
-
-    #catalogo-module .gm-cat-badges {
-      gap: 0.35rem;
-    }
-
-    #catalogo-module .gm-cat-badge {
-      padding: 0.2rem 0.55rem;
-      font-size: 0.72rem;
-    }
-
-    #catalogo-module .gm-cat-card-title {
-      font-size: 1.05rem;
-      line-height: 1.25;
-    }
-
-    #catalogo-module .gm-cat-stock {
-      font-size: 0.8rem;
-    }
-
-    #catalogo-module .gm-cat-reason {
-      font-size: 0.76rem;
-    }
-
-    #catalogo-module .gm-cat-action {
-      padding: 0.6rem 0.9rem;
-      font-size: 0.9rem;
-      gap: 0.45rem;
-    }
-
-    #catalogo-module .gm-cat-action svg {
-      width: 18px;
-      height: 18px;
-    }
-
-    #catalogo-module .gm-cat-skeleton {
-      padding: 0.9rem;
-      gap: 0.75rem;
-    }
-  }
-
-  #catalogo-module .gm-cat-skeleton-img,
-  #catalogo-module .gm-cat-skeleton-line,
-  #catalogo-module .gm-cat-skeleton-btn {
-    border-radius: 0.65rem;
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--brand-pink) 10%, var(--bg-canvas)) 25%,
-      color-mix(in srgb, var(--brand-pink) 22%, var(--bg-canvas)) 50%,
-      color-mix(in srgb, var(--brand-pink) 10%, var(--bg-canvas)) 75%
-    );
-    background-size: 200% 100%;
-    animation: gm-cat-shimmer 1.4s ease-in-out infinite;
+    border: 1px solid var(--border-color);
   }
 
   #catalogo-module .gm-cat-skeleton-img {
     aspect-ratio: 1 / 1;
-    width: 100%;
+    border-radius: var(--radius-md);
+    background-color: var(--brand-pink-soft);
+    animation: gmCatPulse 1.3s ease-in-out infinite;
   }
 
   #catalogo-module .gm-cat-skeleton-line {
-    height: 16px;
-    width: 85%;
+    height: 12px;
+    border-radius: 6px;
+    background-color: var(--bg-canvas);
+    animation: gmCatPulse 1.3s ease-in-out infinite;
   }
 
   #catalogo-module .gm-cat-skeleton-line--short {
-    width: 52%;
-    height: 13px;
+    width: 55%;
   }
 
   #catalogo-module .gm-cat-skeleton-btn {
-    height: 44px;
-    width: 100%;
-    margin-top: auto;
+    height: 40px;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-canvas);
   }
 
-  @keyframes gm-cat-shimmer {
-    0% {
-      background-position: 200% 0;
-    }
-    100% {
-      background-position: -200% 0;
-    }
+  @keyframes gmCatPulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    #catalogo-module .gm-cat-skeleton-img,
-    #catalogo-module .gm-cat-skeleton-line,
-    #catalogo-module .gm-cat-skeleton-btn {
-      animation: none;
-    }
-  }
-
-  /* Estado Vacío */
   #catalogo-module .gm-cat-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
     text-align: center;
-    gap: 0.6rem;
     padding: 2.5rem 1.25rem;
+    border-radius: var(--radius-xl);
     background-color: var(--bg-surface);
-    border-radius: var(--radius-lg, 1rem);
-    border: 1px dashed var(--border-subtle, rgba(17, 24, 39, 0.2));
+    border: 1px solid var(--border-color);
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
   }
 
   #catalogo-module .gm-cat-empty[hidden] {
     display: none;
   }
 
-  #catalogo-module .gm-cat-empty-icon {
-    width: 72px;
-    height: 72px;
-    border-radius: 999px;
+  #catalogo-module .gm-cat-empty-text {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    max-width: 40ch;
+  }
+
+  #catalogo-module .gm-cat-reset-btn {
+    min-height: 44px;
+    padding: 0.5rem 1.2rem;
+    border-radius: var(--radius-pill);
+    border: none;
+    background-color: var(--cta-primary);
+    color: var(--cta-primary-text);
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  /* ==========================================================================
+   * MICRO-FICHA RÁPIDA DE SABOR (MODAL LIVIANO)
+   * ========================================================================== */
+  #catalogo-module .gm-flavor-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1250;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: color-mix(in srgb, var(--brand-pink) 12%, var(--bg-canvas));
-    color: var(--brand-pink);
-    margin-bottom: 0.25rem;
+    padding: 16px;
   }
 
-  #catalogo-module .gm-cat-empty-title {
-    margin: 0;
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
+  #catalogo-module .gm-flavor-modal[hidden] {
+    display: none;
+  }
+
+  #catalogo-module .gm-flavor-modal__overlay {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(28, 22, 36, 0.56);
+    backdrop-filter: blur(3px);
+  }
+
+  #catalogo-module .gm-flavor-modal__card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    border-radius: var(--radius-2xl);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: gmFlavorModalIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes gmFlavorModalIn {
+    0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  #catalogo-module .gm-flavor-modal__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background-color: rgba(255, 255, 255, 0.94);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+  }
+
+  #catalogo-module .gm-flavor-modal__media {
+    position: relative;
+    height: 210px;
+    background-color: var(--bg-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #catalogo-module .gm-flavor-modal__photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  #catalogo-module .gm-flavor-modal__sticker {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    border: 3px solid #FFFFFF;
+    object-fit: contain;
+    padding: 4px;
+    box-shadow: var(--shadow-sticker);
+  }
+
+  #catalogo-module .gm-flavor-modal__body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  #catalogo-module .gm-flavor-modal__title {
     font-size: 1.35rem;
     color: var(--text-main);
   }
 
-  #catalogo-module .gm-cat-empty-text {
-    margin: 0;
-    color: var(--text-muted);
-    max-width: 40ch;
-    font-size: 0.95rem;
+  #catalogo-module .gm-flavor-modal__status {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--state-success);
   }
 
-  #catalogo-module .gm-cat-reset-btn {
-    margin-top: 0.5rem;
-    min-height: 44px;
-    padding: 0.65rem 1.35rem;
-    border-radius: 999px;
+  #catalogo-module .gm-flavor-modal__meters {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-color);
+  }
+
+  #catalogo-module .gm-meter-row {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  #catalogo-module .gm-meter-track {
+    height: 7px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-soft);
+    overflow: hidden;
+  }
+
+  #catalogo-module .gm-meter-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink);
+  }
+
+  #catalogo-module .gm-meter-fill--acid {
+    background-color: #84CC16;
+  }
+
+  #catalogo-module .gm-meter-fill--crunch {
+    background-color: var(--kraft-bag);
+  }
+
+  #catalogo-module .gm-flavor-modal__allergens {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
+  #catalogo-module .gm-flavor-modal__cta {
+    width: 100%;
+    min-height: 48px;
+    border-radius: var(--radius-pill);
     border: none;
     background-color: var(--cta-primary);
-    color: var(--text-on-brand);
-    font-family: inherit;
+    color: var(--cta-primary-text);
+    font-family: var(--font-display);
+    font-size: 0.98rem;
     font-weight: 700;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: background-color 0.18s ease;
   }
 
-  #catalogo-module .gm-cat-reset-btn:hover {
-    background-color: var(--brand-sky);
+  #catalogo-module .gm-flavor-modal__cta:hover:not(:disabled) {
+    background-color: var(--brand-sky-dark);
+  }
+
+  #catalogo-module .gm-flavor-modal__cta:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 </style>

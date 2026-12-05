@@ -32,6 +32,7 @@ import type {
 import type {
   BagSizeId,
   BagTierDTO,
+  BuilderMode,
   MixContextDTO,
   MixFlavorDTO,
   MixItemDTO,
@@ -444,7 +445,11 @@ export function validateMixForCart(params: {
 export function buildMixContextDTO(
   tier: BagTierDTO | null,
   profile: MixProfile | null,
-  selectedFlavors: ProductDTO[]
+  selectedFlavors: ProductDTO[],
+  options?: {
+    mode?: BuilderMode;
+    quickQuantities?: Record<string, number>;
+  }
 ): MixContextDTO {
   if (!tier) {
     return {
@@ -452,6 +457,8 @@ export function buildMixContextDTO(
       profile: null,
       selectedIds: [],
       gramsPerFlavor: 0,
+      mode: options?.mode,
+      quickQuantities: options?.quickQuantities,
     };
   }
 
@@ -469,6 +476,8 @@ export function buildMixContextDTO(
     profile: effectiveProfile,
     selectedIds: selectedFlavors.map((item) => item.id),
     gramsPerFlavor: gramsForCatalogFilter,
+    mode: options?.mode ?? (isDoypackTier(tier) ? 'individual-80g' : 'mix-grande'),
+    quickQuantities: options?.quickQuantities,
   };
 }
 
@@ -547,4 +556,66 @@ export function reconcileFlavorsForChange(params: {
     removedIncompatibleCount,
     trimmedByLimitCount,
   };
+}
+
+/**
+ * Calcula cuántas bolsitas individuales de 80 g caben como máximo según el stock
+ * del sabor (tope de seguridad: 20 unidades por sabor).
+ */
+export function getMax80gQuantityForProduct(product: ProductDTO): number {
+  if (!product.activo || product.stockGramos < MIN_SELLABLE_STOCK_GRAMS) return 0;
+  return Math.min(20, Math.floor(product.stockGramos / MIN_SELLABLE_STOCK_GRAMS));
+}
+
+/**
+ * Selecciona sabores compatibles aleatorios para el botón "Sorpréndeme" en
+ * bolsas de Mix (500 g a 3 kg), respetando stock, unicidad y perfil elegido.
+ */
+export function pickSurpriseFlavors(params: {
+  allProducts: readonly ProductDTO[];
+  tier: BagTierDTO;
+  profile: MixProfile;
+  existingFlavors?: readonly ProductDTO[];
+}): ProductDTO[] {
+  const { allProducts, tier, profile, existingFlavors = [] } = params;
+  const minGramsNeeded = Math.max(
+    MIN_SELLABLE_STOCK_GRAMS,
+    Math.ceil(tier.grams / Math.max(1, tier.maxFlavors))
+  );
+
+  // Filtramos candidatos compatibles y con stock suficiente para el mix lleno
+  const pool = allProducts.filter(
+    (p) =>
+      p.activo &&
+      p.stockGramos >= minGramsNeeded &&
+      isCategoryCompatibleWithProfile(p.categoria, profile)
+  );
+
+  if (pool.length === 0) return [...existingFlavors];
+
+  // Si la bolsa ya está llena, reemplazamos por una combinación fresca; si tiene espacio, completamos
+  const keepBase =
+    existingFlavors.length > 0 && existingFlavors.length < tier.maxFlavors
+      ? [...existingFlavors]
+      : [];
+
+  const chosenIds = new Set(keepBase.map((item) => item.id));
+  const candidates = pool.filter((item) => !chosenIds.has(item.id));
+
+  // Mezcla Fisher-Yates sin sesgo
+  const shuffled = [...candidates];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const needed = Math.max(0, tier.maxFlavors - keepBase.length);
+  const picked = [...keepBase, ...shuffled.slice(0, needed)];
+
+  // Garantiza que cada sabor seleccionado cubra su cuota exacta de gramos
+  const issues = findMixStockIssues(tier, picked);
+  if (issues.length === 0) return picked;
+
+  const issueIds = new Set(issues.map((i) => i.productId));
+  return picked.filter((item) => !issueIds.has(item.id));
 }

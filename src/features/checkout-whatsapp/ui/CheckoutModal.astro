@@ -2,18 +2,19 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Ventana flotante (Modal) del módulo `checkout-whatsapp` para GoManía SpA.
- * - Paso 1: Solicita 3 datos obligatorios (Nombre y apellido, Correo electrónico
- *   y Dirección de domicilio) y explica la coordinación + envío del código de
- *   seguimiento por correo y WhatsApp.
+ * Ventana flotante (Modal) del módulo `checkout-whatsapp` para GoManía SpA:
+ * - Paso 1: Solicita Nombre y apellido, Correo electrónico, Modalidad Blue
+ *   Express (A domicilio o Retiro en sucursal), Región, Comuna y Dirección o
+ *   Sucursal, explicando la coordinación + envío del código de seguimiento.
  * - Paso 2: Confirmación modal antes de vaciar el carrito tras abrir WhatsApp.
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Montado en `src/pages/index.astro` dentro de `#slot-checkout`.
- * - Escucha `gomania:irACheckout` disparado por `CarritoDrawer`.
- * - Emite `checkout:pedidoCompletado` vía `EventBus` al confirmar el envío.
+ * - Usa `CHILE_REGIONS` desde `../logic/whatsapp-checkout`.
+ * - Escucha `gomania:irACheckout` y emite `checkout:pedidoCompletado` en `eventBus`.
  * ============================================================================
  */
+import { CHILE_REGIONS } from '../logic/whatsapp-checkout';
 ---
 
 <div
@@ -104,14 +105,63 @@
         </div>
 
         <div class="gm-checkout-field">
-          <label for="gm-chk-direccion">Dirección de tu domicilio *</label>
+          <span class="gm-checkout-label">Modalidad Blue Express (por pagar) *</span>
+          <div class="gm-checkout-modality" role="group" aria-label="Modalidad de envío Blue Express">
+            <button
+              type="button"
+              class="gm-checkout-mod-btn is-active"
+              data-checkout-modality="domicilio"
+              aria-pressed="true"
+            >
+              A domicilio
+            </button>
+            <button
+              type="button"
+              class="gm-checkout-mod-btn"
+              data-checkout-modality="sucursal"
+              aria-pressed="false"
+            >
+              Retiro en sucursal
+            </button>
+          </div>
+        </div>
+
+        <div class="gm-checkout-row-2">
+          <div class="gm-checkout-field">
+            <label for="gm-chk-region">Región *</label>
+            <select id="gm-chk-region" name="region" required data-checkout-region>
+              <option value="">Elige región...</option>
+              {CHILE_REGIONS.map((reg) => (
+                <option value={reg}>{reg}</option>
+              ))}
+            </select>
+            <p class="gm-checkout-error" data-checkout-error="region" hidden></p>
+          </div>
+
+          <div class="gm-checkout-field">
+            <label for="gm-chk-comuna">Comuna *</label>
+            <input
+              id="gm-chk-comuna"
+              type="text"
+              name="comuna"
+              required
+              autocomplete="address-level2"
+              placeholder="Ej. Viña del Mar"
+              data-checkout-comuna
+            />
+            <p class="gm-checkout-error" data-checkout-error="comuna" hidden></p>
+          </div>
+        </div>
+
+        <div class="gm-checkout-field">
+          <label for="gm-chk-direccion" data-checkout-direccion-label>Dirección de tu domicilio *</label>
           <input
             id="gm-chk-direccion"
             type="text"
             name="direccion"
             required
             autocomplete="street-address"
-            placeholder="Ej. Av. España 1234, Depto 5B, Valparaíso"
+            placeholder="Ej. Av. España 1234, Depto 5B"
             data-checkout-direccion
           />
           <p class="gm-checkout-error" data-checkout-error="direccion" hidden></p>
@@ -363,33 +413,73 @@
     gap: 5px;
   }
 
-  .gm-checkout-field label {
-    font-size: 0.86rem;
+  .gm-checkout-field label,
+  .gm-checkout-label {
+    font-size: 0.84rem;
     font-weight: 700;
-    color: var(--text-main, #111827);
+    color: var(--text-main, #1C1624);
   }
 
-  .gm-checkout-field input {
+  .gm-checkout-modality {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gm-checkout-mod-btn {
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-color, #F2DCE4);
+    background: var(--bg-canvas, #FFF9FB);
+    color: var(--text-main, #1C1624);
+    font-size: 0.86rem;
+    font-weight: 700;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .gm-checkout-mod-btn.is-active {
+    background: var(--brand-sky-dark, #0073A3);
+    border-color: var(--brand-sky-dark, #0073A3);
+    color: #FFFFFF;
+  }
+
+  .gm-checkout-row-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 480px) {
+    .gm-checkout-row-2 {
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+  }
+
+  .gm-checkout-field input,
+  .gm-checkout-field select {
     width: 100%;
     min-height: 46px;
     padding: 10px 14px;
     border-radius: 12px;
-    border: 1.5px solid rgba(17, 24, 39, 0.16);
-    background: var(--bg-canvas, #F4F8FB);
-    color: var(--text-main, #111827);
+    border: 1.5px solid rgba(28, 22, 36, 0.16);
+    background: var(--bg-canvas, #FFF9FB);
+    color: var(--text-main, #1C1624);
     font-family: inherit;
-    font-size: 0.94rem;
+    font-size: 0.92rem;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   }
 
-  .gm-checkout-field input:focus {
+  .gm-checkout-field input:focus,
+  .gm-checkout-field select:focus {
     outline: none;
     background: var(--bg-surface, #FFFFFF);
-    border-color: var(--brand-sky, #28AAE1);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-sky, #28AAE1) 20%, transparent);
+    border-color: var(--brand-sky-dark, #0073A3);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-sky, #00AEEF) 20%, transparent);
   }
 
-  .gm-checkout-field input[aria-invalid='true'] {
+  .gm-checkout-field input[aria-invalid='true'],
+  .gm-checkout-field select[aria-invalid='true'] {
     border-color: var(--state-error, #BE123C);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-error, #BE123C) 14%, transparent);
   }

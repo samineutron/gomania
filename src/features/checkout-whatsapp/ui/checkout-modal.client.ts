@@ -2,18 +2,26 @@
  * ============================================================================
  * QUÉ HACE:
  * Controlador de cliente para la ventana flotante de checkout por WhatsApp
- * (`CheckoutModal.astro`).
- * - Se abre al recibir el evento `gomania:irACheckout` desde el carrito.
- * - Valida los 3 campos (nombre y apellido, correo electrónico, dirección).
- * - Genera el pedido y abre WhatsApp con todos los datos y detalle de bolsas.
- * - Muestra un paso de confirmación modal antes de vaciar el carrito.
+ * (`CheckoutModal.astro`):
+ * - Se abre al recibir `gomania:irACheckout` desde el carrito.
+ * - Valida nombre, correo, modalidad Blue Express (domicilio/sucursal),
+ *   región, comuna y dirección/sucursal.
+ * - Registra el pedido (si el proxy está activo) y abre WhatsApp con el
+ *   resumen completo, mostrando confirmación modal antes de vaciar el carrito.
+ *
+ * CON QUÉ MÓDULO CONECTA:
+ * - Usa `submitWhatsAppOrder` y `validateCheckoutForm` desde `../index`.
+ * - Escucha `gomania:irACheckout` y emite `checkout:pedidoCompletado` en `eventBus`.
  * ============================================================================
  */
 import type { CartStateDTO } from '../../../contracts/carrito.contract';
-import type { OrderResultDTO } from '../../../contracts/checkout.contract';
+import type {
+  OrderResultDTO,
+  ShippingDestinationType,
+} from '../../../contracts/checkout.contract';
+import { formatClp } from '../../../shared/config';
 import { eventBus } from '../../../shared/event-bus';
 import { showCandyToast } from '../../../shared/motion-fx';
-import { formatClp } from '../../../shared/config';
 import { carritoStore } from '../../carrito';
 import {
   submitWhatsAppOrder,
@@ -31,10 +39,16 @@ interface CheckoutModalDom {
   form: HTMLFormElement;
   nombreInput: HTMLInputElement;
   correoInput: HTMLInputElement;
+  modalityButtons: HTMLButtonElement[];
+  regionSelect: HTMLSelectElement;
+  comunaInput: HTMLInputElement;
+  direccionLabel: HTMLElement;
   direccionInput: HTMLInputElement;
   honeypotInput: HTMLInputElement;
   errorNombre: HTMLElement;
   errorCorreo: HTMLElement;
+  errorRegion: HTMLElement;
+  errorComuna: HTMLElement;
   errorDireccion: HTMLElement;
   cancelBtn: HTMLButtonElement;
   submitBtn: HTMLButtonElement;
@@ -59,10 +73,18 @@ function queryCheckoutDom(): CheckoutModalDom | null {
   const form = root.querySelector<HTMLFormElement>('[data-checkout-form]');
   const nombreInput = root.querySelector<HTMLInputElement>('[data-checkout-nombre]');
   const correoInput = root.querySelector<HTMLInputElement>('[data-checkout-correo]');
+  const modalityButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>('[data-checkout-modality]')
+  );
+  const regionSelect = root.querySelector<HTMLSelectElement>('[data-checkout-region]');
+  const comunaInput = root.querySelector<HTMLInputElement>('[data-checkout-comuna]');
+  const direccionLabel = root.querySelector<HTMLElement>('[data-checkout-direccion-label]');
   const direccionInput = root.querySelector<HTMLInputElement>('[data-checkout-direccion]');
   const honeypotInput = root.querySelector<HTMLInputElement>('[data-checkout-honeypot]');
   const errorNombre = root.querySelector<HTMLElement>('[data-checkout-error="nombre"]');
   const errorCorreo = root.querySelector<HTMLElement>('[data-checkout-error="correo"]');
+  const errorRegion = root.querySelector<HTMLElement>('[data-checkout-error="region"]');
+  const errorComuna = root.querySelector<HTMLElement>('[data-checkout-error="comuna"]');
   const errorDireccion = root.querySelector<HTMLElement>('[data-checkout-error="direccion"]');
   const cancelBtn = root.querySelector<HTMLButtonElement>('[data-checkout-cancel]');
   const submitBtn = root.querySelector<HTMLButtonElement>('[data-checkout-submit]');
@@ -83,10 +105,15 @@ function queryCheckoutDom(): CheckoutModalDom | null {
     !form ||
     !nombreInput ||
     !correoInput ||
+    !regionSelect ||
+    !comunaInput ||
+    !direccionLabel ||
     !direccionInput ||
     !honeypotInput ||
     !errorNombre ||
     !errorCorreo ||
+    !errorRegion ||
+    !errorComuna ||
     !errorDireccion ||
     !cancelBtn ||
     !submitBtn ||
@@ -111,10 +138,16 @@ function queryCheckoutDom(): CheckoutModalDom | null {
     form,
     nombreInput,
     correoInput,
+    modalityButtons,
+    regionSelect,
+    comunaInput,
+    direccionLabel,
     direccionInput,
     honeypotInput,
     errorNombre,
     errorCorreo,
+    errorRegion,
+    errorComuna,
     errorDireccion,
     cancelBtn,
     submitBtn,
@@ -135,18 +168,39 @@ export function initCheckoutModal(): void {
 
   let isOpen = false;
   let isSubmitting = false;
+  let modalidadEnvio: ShippingDestinationType = 'domicilio';
   let activeCart: CartStateDTO | null = null;
   let lastOrderResult: OrderResultDTO | null = null;
   let lastFocusedElement: HTMLElement | null = null;
 
+  function applyModalityUI(next: ShippingDestinationType): void {
+    modalidadEnvio = next;
+    dom!.modalityButtons.forEach((btn) => {
+      const val = btn.dataset.checkoutModality as ShippingDestinationType | undefined;
+      const active = val === next;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    if (next === 'sucursal') {
+      dom!.direccionLabel.textContent = 'Sucursal Blue Express *';
+      dom!.direccionInput.placeholder = 'Ej. Sucursal Blue Express Calle Valparaíso 520';
+    } else {
+      dom!.direccionLabel.textContent = 'Dirección de tu domicilio *';
+      dom!.direccionInput.placeholder = 'Ej. Av. España 1234, Depto 5B';
+    }
+  }
+
   function renderErrors(errors: CheckoutFormErrors): void {
     const fields: Array<{
-      input: HTMLInputElement;
+      input: HTMLInputElement | HTMLSelectElement;
       errorEl: HTMLElement;
       message?: string;
     }> = [
       { input: dom!.nombreInput, errorEl: dom!.errorNombre, message: errors.nombre },
       { input: dom!.correoInput, errorEl: dom!.errorCorreo, message: errors.correo },
+      { input: dom!.regionSelect, errorEl: dom!.errorRegion, message: errors.region },
+      { input: dom!.comunaInput, errorEl: dom!.errorComuna, message: errors.comuna },
       { input: dom!.direccionInput, errorEl: dom!.errorDireccion, message: errors.direccion },
     ];
 
@@ -164,13 +218,8 @@ export function initCheckoutModal(): void {
   }
 
   function showStep(step: 'form' | 'confirm'): void {
-    if (step === 'form') {
-      dom!.stepForm.hidden = false;
-      dom!.stepConfirm.hidden = true;
-    } else {
-      dom!.stepForm.hidden = true;
-      dom!.stepConfirm.hidden = false;
-    }
+    dom!.stepForm.hidden = step !== 'form';
+    dom!.stepConfirm.hidden = step !== 'confirm';
   }
 
   function setSubmitting(next: boolean): void {
@@ -192,6 +241,7 @@ export function initCheckoutModal(): void {
 
     renderErrors({});
     setSubmitting(false);
+    applyModalityUI(modalidadEnvio);
     showStep('form');
 
     lastFocusedElement =
@@ -232,9 +282,8 @@ export function initCheckoutModal(): void {
 
     const emailValue = dom!.correoInput.value.trim();
     dom!.confirmDesc.textContent =
-      `Abrimos WhatsApp con tus datos y el detalle de tu pedido. ` +
-      `Al terminar la compra por WhatsApp, el código de seguimiento que entreguen a GoManía ` +
-      `será enviado a ${emailValue} y a tu WhatsApp para que revises el estado de tu envío.`;
+      `Abrimos WhatsApp con tus datos de despacho y el detalle de tu pedido. ` +
+      `Al confirmar el pago, te enviaremos el código de seguimiento Blue Express a ${emailValue} y a tu WhatsApp.`;
 
     dom!.reopenWaLink.href = result.whatsappUrl;
     dom!.copyMsgBtn.textContent = 'Copiar mensaje del pedido';
@@ -245,7 +294,15 @@ export function initCheckoutModal(): void {
     });
   }
 
-  // Escucha el evento emitido por `CarritoDrawer` al apretar "Finalizar compra"
+  dom.modalityButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.checkoutModality as ShippingDestinationType | undefined;
+      if (val === 'domicilio' || val === 'sucursal') {
+        applyModalityUI(val);
+      }
+    });
+  });
+
   window.addEventListener('gomania:irACheckout', (event: Event) => {
     const customEvent = event as CustomEvent<CartStateDTO | undefined>;
     const cart = customEvent.detail ?? carritoStore.getState();
@@ -253,13 +310,15 @@ export function initCheckoutModal(): void {
     openModal(cart);
   });
 
-  // Limpia errores individuales mientras el cliente escribe
   [
-    { input: dom.nombreInput, key: 'nombre' as const, errorEl: dom.errorNombre },
-    { input: dom.correoInput, key: 'correo' as const, errorEl: dom.errorCorreo },
-    { input: dom.direccionInput, key: 'direccion' as const, errorEl: dom.errorDireccion },
+    { input: dom.nombreInput, errorEl: dom.errorNombre },
+    { input: dom.correoInput, errorEl: dom.errorCorreo },
+    { input: dom.regionSelect, errorEl: dom.errorRegion },
+    { input: dom.comunaInput, errorEl: dom.errorComuna },
+    { input: dom.direccionInput, errorEl: dom.errorDireccion },
   ].forEach(({ input, errorEl }) => {
-    input.addEventListener('input', () => {
+    const clearEvent = input instanceof HTMLSelectElement ? 'change' : 'input';
+    input.addEventListener(clearEvent, () => {
       if (input.getAttribute('aria-invalid') === 'true') {
         input.removeAttribute('aria-invalid');
         errorEl.textContent = '';
@@ -281,6 +340,9 @@ export function initCheckoutModal(): void {
     const validation = validateCheckoutForm({
       nombre: dom.nombreInput.value,
       correo: dom.correoInput.value,
+      modalidadEnvio,
+      region: dom.regionSelect.value,
+      comuna: dom.comunaInput.value,
       direccion: dom.direccionInput.value,
       honeypot: dom.honeypotInput.value,
     });
@@ -289,6 +351,8 @@ export function initCheckoutModal(): void {
       renderErrors(validation.errors);
       if (validation.errors.nombre) dom.nombreInput.focus();
       else if (validation.errors.correo) dom.correoInput.focus();
+      else if (validation.errors.region) dom.regionSelect.focus();
+      else if (validation.errors.comuna) dom.comunaInput.focus();
       else if (validation.errors.direccion) dom.direccionInput.focus();
       return;
     }
@@ -320,15 +384,14 @@ export function initCheckoutModal(): void {
 
   dom.backToFormBtn.addEventListener('click', () => {
     showStep('form');
-    window.requestAnimationFrame(() => {
-      dom.nombreInput.focus();
-    });
+    window.requestAnimationFrame(() => dom.nombreInput.focus());
   });
 
   dom.confirmFinishBtn.addEventListener('click', () => {
     const folio = lastOrderResult?.folio ?? '';
     eventBus.emit('checkout:pedidoCompletado', { folio });
     dom.form.reset();
+    applyModalityUI('domicilio');
     closeModal();
     showCandyToast({
       message: folio

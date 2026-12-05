@@ -1,28 +1,18 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Controlador de cliente (TypeScript nativo, cero frameworks) para la sección
- * `<CatalogoSection />`. Gestiona:
- * - Carga asíncrona del inventario vía `catalogoService` (con 8 skeletons).
- * - Buscador instantáneo sin tildes y chips de filtros jerárquicos
- *   (`Gomitas` -> Dulce/Ácido; `Maní` -> Dulce/Salado).
- * - Renderizado responsive de cards con `imgCalcomania` (`loading="lazy"`) y
- *   fallback automático SVG si falta el archivo local.
- * - Los 5 estados completos: Ideal, Vacío ("Limpiar filtros"), Carga (skeleton),
- *   Error ("Reintentar") y Permisos/Reglas ("Agotado" si stock < 80 g).
- * - Comunicación vía `EventBus`: emite `catalogo:saborSeleccionado` y escucha
- *   `mix:contextoActualizado`.
- *
- * QUÉ PUEDES EDITAR AQUÍ:
- * - `FALLBACK_STICKER_SVG`: imagen SVG embebida que aparece si todavía no
- *   subes el PNG de la calcomanía de un sabor en `public/images/productos/`.
- * - `SKELETON_COUNT`: cantidad de tarjetas skeleton mientras carga (default 8).
+ * Controlador de cliente (TypeScript nativo) para `<CatalogoSection />` (Fase 2):
+ * - Buscador instantáneo y chips jerárquicos (`Todos / Gomitas / Maní` + subfiltros).
+ * - En modo **Bolsitas 80 g**: muestra selector rápido `− [qty] +` en cada tarjeta
+ *   disponible para armar múltiples sabores de una sola vez.
+ * - En modo **Mix Grande**: permite agregar y quitar sabores directo desde la card.
+ * - Micro-ficha rápida accesible (`data-cat-detail-modal`) con foto real del dulce,
+ *   perfil sensorial (Dulzor/Acidez/Crocantez) y nota de alérgenos.
  *
  * CON QUÉ MÓDULO CONECTA:
- * - Usa `catalogoService` y funciones puras desde `../index` y
- *   `../logic/catalogo-filter`.
- * - Comunica con `mix-builder` mediante `src/shared/event-bus.ts`
- *   (`catalogo:saborSeleccionado` y `mix:contextoActualizado`).
+ * - Usa `catalogoService` y funciones puras desde `../index` y `../logic/catalogo-filter`.
+ * - Se comunica vía `eventBus` (`catalogo:saborSeleccionado`, `catalogo:quitarSabor`,
+ *   `catalogo:cantidad80gCambiada`, `mix:contextoActualizado`).
  * ============================================================================
  */
 import type {
@@ -32,10 +22,11 @@ import type {
 } from '../../../contracts/catalogo.contract';
 import type { MixContextDTO } from '../../../contracts/mix-builder.contract';
 import { eventBus } from '../../../shared/event-bus';
-import { burstButtonConfetti, showCandyToast } from '../../../shared/motion-fx';
+import { burstButtonConfetti } from '../../../shared/motion-fx';
 import { catalogoService } from '../index';
 import {
   CATEGORY_LABELS,
+  MIN_BAG_GRAMS,
   TYPE_LABELS,
   evaluateProductAvailability,
   getAvailableCategoriesForType,
@@ -43,26 +34,19 @@ import {
   sanitizeFilterForType,
 } from '../logic/catalogo-filter';
 
-/** Cantidad de tarjetas skeleton mostradas durante el estado de carga. */
-const SKELETON_COUNT = 8;
+const SKELETON_COUNT = 6;
 
-/**
- * Imagen SVG liviana de respaldo si falta el archivo local de `imgCalcomania`.
- * Evita iconos rotos del navegador y mantiene la identidad visual de GoManía.
- */
 const FALLBACK_STICKER_SVG =
   'data:image/svg+xml;charset=UTF-8,' +
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">' +
-      '<circle cx="80" cy="76" r="46" fill="#FFFFFF" fill-opacity="0.88"/>' +
-      '<circle cx="80" cy="76" r="36" fill="#F44870" opacity="0.14"/>' +
-      '<circle cx="80" cy="76" r="24" fill="#28AAE1" opacity="0.18"/>' +
-      '<text x="80" y="84" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="22" fill="#F44870">G&amp;M</text>' +
-      '<text x="80" y="138" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="11" fill="#4B5563">Foto en camino</text>' +
+      '<circle cx="80" cy="76" r="46" fill="#FFFFFF" fill-opacity="0.92"/>' +
+      '<circle cx="80" cy="76" r="34" fill="#F95377" opacity="0.16"/>' +
+      '<text x="80" y="85" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="26" fill="#C2224B">A</text>' +
+      '<text x="80" y="138" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="11" fill="#5C5266">Foto en camino</text>' +
     '</svg>'
   );
 
-/** Estado interno encapsulado de la vista del catálogo. */
 interface CatalogoUIState {
   allProducts: ProductDTO[];
   filter: CatalogFilterDTO;
@@ -70,60 +54,89 @@ interface CatalogoUIState {
   hideIncompatible: boolean;
   isLoading: boolean;
   errorMessage: string | null;
+  activeDetailProduct: ProductDTO | null;
 }
 
-/**
- * Construye un ícono SVG inline seguro para los botones de cada card.
- */
-function createActionIconSvg(
-  status: ReturnType<typeof evaluateProductAvailability>['status']
-): SVGSVGElement {
+function getSensoryProfile(product: ProductDTO): {
+  dulzor: number;
+  acidez: number;
+  crocantez: number;
+  allergens: string;
+} {
+  if (product.tipo === 'mani' && product.categoria === 'salado') {
+    return {
+      dulzor: 15,
+      acidez: 10,
+      crocantez: 95,
+      allergens:
+        'Alérgenos: contiene maní. Elaborado en líneas que pueden procesar soya, gluten y otros frutos secos.',
+    };
+  }
+  if (product.tipo === 'mani') {
+    return {
+      dulzor: 85,
+      acidez: 15,
+      crocantez: 90,
+      allergens:
+        'Alérgenos: contiene maní. Puede contener trazas de soya, leche y gluten.',
+    };
+  }
+  if (product.categoria === 'acido') {
+    return {
+      dulzor: 55,
+      acidez: 92,
+      crocantez: 20,
+      allergens:
+        'Alérgenos: gomita de textura blanda con cobertura ácida. Puede contener trazas de gluten y maní.',
+    };
+  }
+  return {
+    dulzor: 88,
+    acidez: 25,
+    crocantez: 15,
+    allergens:
+      'Alérgenos: gomita frutal blanda. Puede contener trazas de gluten y maní.',
+  };
+}
+
+function createInfoIconSvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '18');
-  svg.setAttribute('height', '18');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2.25');
+  svg.setAttribute('stroke-width', '2.2');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
 
-  const path = document.createElementNS(ns, 'path');
-  if (status === 'disponible') {
-    // Signo "+"
-    path.setAttribute('d', 'M12 5v14M5 12h14');
-  } else if (status === 'seleccionado') {
-    // Check "✓"
-    path.setAttribute('d', 'M20 6L9 17l-5-5');
-  } else {
-    // Bloqueo / no disponible
-    path.setAttribute('d', 'M18.364 5.636l-12.728 12.728M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z');
-  }
-  svg.appendChild(path);
+  const circle = document.createElementNS(ns, 'circle');
+  circle.setAttribute('cx', '12');
+  circle.setAttribute('cy', '12');
+  circle.setAttribute('r', '9');
+  const line = document.createElementNS(ns, 'path');
+  line.setAttribute('d', 'M12 16v-4M12 8h.01');
+  svg.append(circle, line);
   return svg;
 }
 
-/**
- * Inicializa todos los listeners y renderizados dentro de `#catalogo-module`.
- */
 export function initCatalogoSection(): void {
   const root = document.getElementById('catalogo-module');
   if (!root || root.dataset.initialized === 'true') return;
   root.dataset.initialized = 'true';
 
-  // Referencias al DOM interno del módulo
   const searchInput = root.querySelector<HTMLInputElement>('[data-cat-search]');
   const clearSearchBtn = root.querySelector<HTMLButtonElement>('[data-cat-clear-search]');
   const typeChipsContainer = root.querySelector<HTMLElement>('[data-cat-type-chips]');
   const categoryChipsContainer = root.querySelector<HTMLElement>('[data-cat-category-chips]');
   const mixBannerEl = root.querySelector<HTMLElement>('[data-cat-mix-banner]');
   const mixSummaryEl = root.querySelector<HTMLElement>('[data-cat-mix-summary]');
+  const hideWrapEl = root.querySelector<HTMLElement>('[data-cat-hide-wrap]');
   const hideIncompatibleInput = root.querySelector<HTMLInputElement>('[data-cat-hide-incompatible]');
   const resultsCountEl = root.querySelector<HTMLElement>('[data-cat-count]');
 
-  // Contenedores de los estados de interfaz
   const errorBox = root.querySelector<HTMLElement>('[data-cat-error]');
   const errorTextEl = root.querySelector<HTMLElement>('[data-cat-error-text]');
   const retryBtn = root.querySelector<HTMLButtonElement>('[data-cat-retry]');
@@ -131,6 +144,19 @@ export function initCatalogoSection(): void {
   const productsGrid = root.querySelector<HTMLElement>('[data-cat-grid]');
   const emptyBox = root.querySelector<HTMLElement>('[data-cat-empty]');
   const resetFiltersBtn = root.querySelector<HTMLButtonElement>('[data-cat-reset-filters]');
+
+  // Micro-ficha rápida de sabor
+  const detailModal = root.querySelector<HTMLElement>('[data-cat-detail-modal]');
+  const detailOverlay = root.querySelector<HTMLElement>('[data-cat-detail-overlay]');
+  const detailClose = root.querySelector<HTMLButtonElement>('[data-cat-detail-close]');
+  const detailPhoto = root.querySelector<HTMLImageElement>('[data-cat-detail-photo]');
+  const detailSticker = root.querySelector<HTMLImageElement>('[data-cat-detail-sticker]');
+  const detailBadges = root.querySelector<HTMLElement>('[data-cat-detail-badges]');
+  const detailTitle = root.querySelector<HTMLElement>('[data-cat-detail-title]');
+  const detailStatus = root.querySelector<HTMLElement>('[data-cat-detail-status]');
+  const detailMeters = root.querySelector<HTMLElement>('[data-cat-detail-meters]');
+  const detailAllergens = root.querySelector<HTMLElement>('[data-cat-detail-allergens]');
+  const detailAction = root.querySelector<HTMLButtonElement>('[data-cat-detail-action]');
 
   if (
     !searchInput ||
@@ -145,26 +171,21 @@ export function initCatalogoSection(): void {
 
   const state: CatalogoUIState = {
     allProducts: [],
-    filter: {
-      query: '',
-      tipo: 'todos',
-      categoria: 'todas',
-    },
+    filter: { query: '', tipo: 'todos', categoria: 'todas' },
     mixContext: null,
     hideIncompatible: false,
     isLoading: true,
     errorMessage: null,
+    activeDetailProduct: null,
   };
 
-  let shouldStaggerCards = true;
-  let pendingConfettiOrigin: {
-    productId: string;
-    rect: DOMRect;
-    category: ProductDTO['categoria'];
-    expiresAt: number;
-  } | null = null;
+  function isQuick80gMode(): boolean {
+    return (
+      state.mixContext?.mode === 'individual-80g' &&
+      state.mixContext.quickQuantities !== undefined
+    );
+  }
 
-  /** Crea las 8 tarjetas skeleton del estado de carga. */
   function renderSkeletons(): void {
     if (!loadingGrid) return;
     loadingGrid.innerHTML = '';
@@ -183,7 +204,6 @@ export function initCatalogoSection(): void {
     loadingGrid.appendChild(fragment);
   }
 
-  /** Actualiza los chips del nivel 1 (`Todos` | `Gomitas` | `Maní`). */
   function renderTypeChips(): void {
     if (!typeChipsContainer) return;
     const types: Array<ProductType | 'todos'> = ['todos', 'gomita', 'mani'];
@@ -197,11 +217,7 @@ export function initCatalogoSection(): void {
       btn.setAttribute('aria-pressed', String(isActive));
       btn.textContent = TYPE_LABELS[tipo];
       btn.addEventListener('click', () => {
-        state.filter = sanitizeFilterForType({
-          ...state.filter,
-          tipo,
-        });
-        shouldStaggerCards = true;
+        state.filter = sanitizeFilterForType({ ...state.filter, tipo });
         renderTypeChips();
         renderCategoryChips();
         renderProducts();
@@ -210,7 +226,6 @@ export function initCatalogoSection(): void {
     }
   }
 
-  /** Actualiza los chips dinámicos del nivel 2 según el tipo seleccionado. */
   function renderCategoryChips(): void {
     if (!categoryChipsContainer) return;
     const available = getAvailableCategoriesForType(state.filter.tipo);
@@ -220,12 +235,9 @@ export function initCatalogoSection(): void {
       const btn = document.createElement('button');
       btn.type = 'button';
       const isActive = state.filter.categoria === cat;
-      btn.className = isActive
-        ? 'gm-cat-subchip gm-cat-subchip--active'
-        : 'gm-cat-subchip';
+      btn.className = isActive ? 'gm-cat-subchip gm-cat-subchip--active' : 'gm-cat-subchip';
       btn.setAttribute('aria-pressed', String(isActive));
 
-      // Etiquetas en plural coherentes con el tipo elegido (ej. "Dulces", "Ácidas")
       let label = CATEGORY_LABELS[cat];
       if (cat === 'todas') {
         label = state.filter.tipo === 'mani' ? 'Todos' : 'Todas';
@@ -236,11 +248,7 @@ export function initCatalogoSection(): void {
 
       btn.textContent = label;
       btn.addEventListener('click', () => {
-        state.filter = {
-          ...state.filter,
-          categoria: cat,
-        };
-        shouldStaggerCards = true;
+        state.filter = { ...state.filter, categoria: cat };
         renderCategoryChips();
         renderProducts();
       });
@@ -248,20 +256,17 @@ export function initCatalogoSection(): void {
     }
   }
 
-  /** Actualiza el banner contextual cuando `mix-builder` tiene un tramo/perfil activo. */
   function renderMixBanner(): void {
     if (!mixBannerEl || !mixSummaryEl) return;
     const ctx = state.mixContext;
 
-    if (!ctx || (!ctx.tier && !ctx.profile)) {
+    if (!ctx || isQuick80gMode()) {
       mixBannerEl.hidden = true;
       return;
     }
 
     const parts: string[] = [];
-    if (ctx.tier) {
-      parts.push(`Armando bolsa ${ctx.tier.label}`);
-    }
+    if (ctx.tier) parts.push(`Armando bolsa ${ctx.tier.label}`);
     if (ctx.profile === 'dulce-acido') {
       parts.push('Mix Dulce / Ácido (salados bloqueados)');
     } else if (ctx.profile === 'salado') {
@@ -272,21 +277,124 @@ export function initCatalogoSection(): void {
     }
 
     mixSummaryEl.textContent = parts.join(' · ');
+    if (hideWrapEl) {
+      hideWrapEl.hidden = ctx.profile !== 'dulce-acido' && ctx.profile !== 'salado';
+    }
     mixBannerEl.hidden = false;
   }
 
-  /** Crea el nodo DOM completo de una card de sabor. */
-  function createProductCard(product: ProductDTO): HTMLElement {
+  function openFlavorDetail(product: ProductDTO): void {
+    if (
+      !detailModal ||
+      !detailPhoto ||
+      !detailSticker ||
+      !detailBadges ||
+      !detailTitle ||
+      !detailStatus ||
+      !detailMeters ||
+      !detailAllergens ||
+      !detailAction
+    ) {
+      return;
+    }
+
+    state.activeDetailProduct = product;
+    const sensory = getSensoryProfile(product);
     const evalState = evaluateProductAvailability(product, state.mixContext);
 
+    detailPhoto.src = product.imgProducto || product.imgCalcomania || FALLBACK_STICKER_SVG;
+    detailPhoto.alt = `Foto real de ${product.nombre}`;
+    detailPhoto.onerror = () => {
+      detailPhoto.onerror = null;
+      detailPhoto.src = FALLBACK_STICKER_SVG;
+    };
+
+    detailSticker.src = product.imgCalcomania || FALLBACK_STICKER_SVG;
+    detailSticker.alt = '';
+    detailSticker.onerror = () => {
+      detailSticker.onerror = null;
+      detailSticker.src = FALLBACK_STICKER_SVG;
+    };
+
+    detailBadges.innerHTML = '';
+    const tBadge = document.createElement('span');
+    tBadge.className = 'gm-cat-badge gm-cat-badge--type';
+    tBadge.dataset.type = product.tipo;
+    tBadge.textContent = TYPE_LABELS[product.tipo];
+    const cBadge = document.createElement('span');
+    cBadge.className = `gm-cat-badge gm-cat-badge--${product.categoria}`;
+    cBadge.textContent = CATEGORY_LABELS[product.categoria];
+    detailBadges.append(tBadge, cBadge);
+
+    detailTitle.textContent = product.nombre;
+    detailStatus.textContent = evalState.stockText;
+
+    detailMeters.innerHTML = '';
+    const rows: Array<{ label: string; value: number; mod: string }> = [
+      { label: 'Dulzor', value: sensory.dulzor, mod: '' },
+      { label: 'Acidez', value: sensory.acidez, mod: 'gm-meter-fill--acid' },
+      { label: 'Crocantez', value: sensory.crocantez, mod: 'gm-meter-fill--crunch' },
+    ];
+    for (const row of rows) {
+      const wrap = document.createElement('div');
+      wrap.className = 'gm-meter-row';
+      const lbl = document.createElement('span');
+      lbl.textContent = row.label;
+      const track = document.createElement('div');
+      track.className = 'gm-meter-track';
+      const fill = document.createElement('div');
+      fill.className = `gm-meter-fill ${row.mod}`;
+      fill.style.width = `${row.value}%`;
+      track.appendChild(fill);
+      wrap.append(lbl, track);
+      detailMeters.appendChild(wrap);
+    }
+
+    detailAllergens.textContent = sensory.allergens;
+
+    if (isQuick80gMode()) {
+      const available = product.activo && product.stockGramos >= MIN_BAG_GRAMS;
+      detailAction.disabled = !available;
+      detailAction.textContent = available ? '+ Sumar 1 bolsita (80 g · $1.000)' : 'Agotado';
+    } else {
+      detailAction.disabled = !evalState.canSelect;
+      detailAction.textContent = evalState.buttonLabel;
+    }
+
+    detailModal.hidden = false;
+    detailModal.setAttribute('aria-hidden', 'false');
+    detailClose?.focus();
+  }
+
+  function closeFlavorDetail(): void {
+    if (!detailModal) return;
+    detailModal.hidden = true;
+    detailModal.setAttribute('aria-hidden', 'true');
+    state.activeDetailProduct = null;
+  }
+
+  function createProductCard(product: ProductDTO): HTMLElement {
+    const quickMode = isQuick80gMode();
+    const quickQty = quickMode ? (state.mixContext?.quickQuantities?.[product.id] ?? 0) : 0;
+    const evalState = evaluateProductAvailability(product, state.mixContext);
+
+    const cardStatus = quickMode
+      ? product.stockGramos < MIN_BAG_GRAMS
+        ? 'agotado'
+        : quickQty > 0
+          ? 'seleccionado'
+          : 'disponible'
+      : evalState.status;
+
     const card = document.createElement('article');
-    card.className = `gm-cat-card gm-cat-card--${evalState.status}`;
+    card.className = `gm-cat-card gm-cat-card--${cardStatus}`;
     card.dataset.productId = product.id;
 
-    // 1. Contenedor de imagen `imgCalcomania` con carga lazy y fallback local
+    // 1. Media clickable -> abre micro-ficha de sabor
     const mediaWrap = document.createElement('div');
     mediaWrap.className = 'gm-cat-card-media';
     mediaWrap.dataset.category = product.categoria;
+    mediaWrap.addEventListener('click', () => openFlavorDetail(product));
 
     const img = document.createElement('img');
     img.className = 'gm-cat-card-img';
@@ -297,17 +405,31 @@ export function initCatalogoSection(): void {
     img.width = 160;
     img.height = 160;
     img.onerror = () => {
-      // Evita bucles infinitos si falla la ruta local
       img.onerror = null;
       img.src = FALLBACK_STICKER_SVG;
     };
     mediaWrap.appendChild(img);
 
-    // Badge flotante superior si está elegido, agotado o bloqueado
-    if (evalState.reasonBadge) {
-      const statusBadge = document.createElement('span');
-      statusBadge.className = `gm-cat-status-pill gm-cat-status-pill--${evalState.status}`;
-      statusBadge.textContent =
+    const infoBtn = document.createElement('button');
+    infoBtn.type = 'button';
+    infoBtn.className = 'gm-cat-info-btn';
+    infoBtn.setAttribute('aria-label', `Ver ficha y alérgenos de ${product.nombre}`);
+    infoBtn.appendChild(createInfoIconSvg());
+    infoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openFlavorDetail(product);
+    });
+    mediaWrap.appendChild(infoBtn);
+
+    if (quickMode && quickQty > 0) {
+      const pill = document.createElement('span');
+      pill.className = 'gm-cat-status-pill gm-cat-status-pill--seleccionado gm-tabular-nums';
+      pill.textContent = `${quickQty} en tu pedido`;
+      mediaWrap.appendChild(pill);
+    } else if (!quickMode && evalState.reasonBadge) {
+      const pill = document.createElement('span');
+      pill.className = `gm-cat-status-pill gm-cat-status-pill--${evalState.status}`;
+      pill.textContent =
         evalState.status === 'seleccionado'
           ? 'En tu mix'
           : evalState.status === 'agotado'
@@ -317,10 +439,15 @@ export function initCatalogoSection(): void {
               : evalState.status === 'stock-insuficiente'
                 ? 'Poco stock'
                 : 'Cupo lleno';
-      mediaWrap.appendChild(statusBadge);
+      mediaWrap.appendChild(pill);
+    } else if (quickMode && product.stockGramos < MIN_BAG_GRAMS) {
+      const pill = document.createElement('span');
+      pill.className = 'gm-cat-status-pill gm-cat-status-pill--agotado';
+      pill.textContent = 'Agotado';
+      mediaWrap.appendChild(pill);
     }
 
-    // 2. Cuerpo de la tarjeta
+    // 2. Cuerpo textual
     const body = document.createElement('div');
     body.className = 'gm-cat-card-body';
 
@@ -338,22 +465,23 @@ export function initCatalogoSection(): void {
 
     badgesRow.append(typeBadge, catBadge);
 
-    const title = document.createElement('h3');
+    const title = document.createElement('h4');
     title.className = 'gm-cat-card-title';
     title.textContent = product.nombre;
 
     const stockEl = document.createElement('p');
-    stockEl.className = evalState.status === 'agotado'
-      ? 'gm-cat-stock gm-cat-stock--empty'
-      : evalState.isLowStock
-        ? 'gm-cat-stock gm-cat-stock--low'
-        : 'gm-cat-stock';
+    stockEl.className =
+      evalState.status === 'agotado'
+        ? 'gm-cat-stock gm-cat-stock--empty'
+        : evalState.isLowStock
+          ? 'gm-cat-stock gm-cat-stock--low'
+          : 'gm-cat-stock';
     stockEl.textContent = evalState.stockText;
 
     body.append(badgesRow, title, stockEl);
 
-    // Motivo explicativo cuando está bloqueado por reglas del mix
     if (
+      !quickMode &&
       evalState.reasonBadge &&
       (evalState.status === 'incompatible' ||
         evalState.status === 'stock-insuficiente' ||
@@ -365,38 +493,84 @@ export function initCatalogoSection(): void {
       body.appendChild(reasonEl);
     }
 
-    // 3. Botón de acción (objetivo táctil >= 44px)
+    // 3. Control de acción (Stepper −/+ en 80g vs Botón toggle en Mix Grande)
+    if (quickMode && product.stockGramos >= MIN_BAG_GRAMS) {
+      const maxQty = Math.min(20, Math.floor(product.stockGramos / MIN_BAG_GRAMS));
+
+      if (quickQty > 0) {
+        const stepper = document.createElement('div');
+        stepper.className = 'gm-cat-stepper';
+
+        const decBtn = document.createElement('button');
+        decBtn.type = 'button';
+        decBtn.className = 'gm-cat-stepper-btn';
+        decBtn.textContent = '−';
+        decBtn.setAttribute('aria-label', `Restar una bolsita de ${product.nombre}`);
+        decBtn.addEventListener('click', () => {
+          eventBus.emit('catalogo:cantidad80gCambiada', { productId: product.id, delta: -1 });
+        });
+
+        const valSpan = document.createElement('span');
+        valSpan.className = 'gm-cat-stepper-val';
+        valSpan.textContent = `${quickQty}`;
+
+        const incBtn = document.createElement('button');
+        incBtn.type = 'button';
+        incBtn.className = 'gm-cat-stepper-btn';
+        incBtn.textContent = '+';
+        incBtn.disabled = quickQty >= maxQty;
+        incBtn.setAttribute('aria-label', `Sumar una bolsita de ${product.nombre}`);
+        incBtn.addEventListener('click', () => {
+          eventBus.emit('catalogo:cantidad80gCambiada', { productId: product.id, delta: 1 });
+        });
+
+        stepper.append(decBtn, valSpan, incBtn);
+        card.append(mediaWrap, body, stepper);
+        return card;
+      }
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'gm-cat-action gm-cat-action--disponible';
+      addBtn.textContent = '+ Sumar bolsita ($1.000)';
+      addBtn.addEventListener('click', () => {
+        eventBus.emit('catalogo:cantidad80gCambiada', { productId: product.id, delta: 1 });
+        card.classList.add('gm-cat-card--pulse');
+        window.setTimeout(() => card.classList.remove('gm-cat-card--pulse'), 320);
+      });
+
+      card.append(mediaWrap, body, addBtn);
+      return card;
+    }
+
     const actionBtn = document.createElement('button');
     actionBtn.type = 'button';
     actionBtn.className = `gm-cat-action gm-cat-action--${evalState.status}`;
     actionBtn.disabled = !evalState.canSelect;
-    actionBtn.setAttribute(
-      'aria-label',
-      `${evalState.buttonLabel}: ${product.nombre}`
-    );
-
-    const iconSvg = createActionIconSvg(evalState.status);
-    const btnText = document.createElement('span');
-    btnText.textContent = evalState.buttonLabel;
-    actionBtn.append(iconSvg, btnText);
+    actionBtn.textContent = evalState.buttonLabel;
 
     if (evalState.canSelect) {
       actionBtn.addEventListener('click', () => {
-        pendingConfettiOrigin = {
-          productId: product.id,
-          rect: actionBtn.getBoundingClientRect(),
-          category: product.categoria,
-          expiresAt: Date.now() + 2500,
-        };
-
-        // Emitimos evento desacoplado hacia `mix-builder`
-        eventBus.emit('catalogo:saborSeleccionado', { productId: product.id });
-
-        // Microinteracción inmediata de confirmación táctil
+        if (evalState.status === 'seleccionado') {
+          eventBus.emit('catalogo:quitarSabor', { productId: product.id });
+        } else {
+          eventBus.emit('catalogo:saborSeleccionado', { productId: product.id });
+          if (
+            state.mixContext?.tier &&
+            state.mixContext.selectedIds.length + 1 >= state.mixContext.tier.maxFlavors
+          ) {
+            burstButtonConfetti(
+              actionBtn,
+              product.categoria === 'acido'
+                ? 'acid'
+                : product.categoria === 'salado'
+                  ? 'salty'
+                  : 'party'
+            );
+          }
+        }
         card.classList.add('gm-cat-card--pulse');
-        window.setTimeout(() => {
-          card.classList.remove('gm-cat-card--pulse');
-        }, 380);
+        window.setTimeout(() => card.classList.remove('gm-cat-card--pulse'), 320);
       });
     }
 
@@ -404,11 +578,9 @@ export function initCatalogoSection(): void {
     return card;
   }
 
-  /** Renderiza la grilla principal y alterna los 5 estados visuales. */
   function renderProducts(): void {
     if (!loadingGrid || !productsGrid || !emptyBox) return;
 
-    // Estado 1: Banner de error discreto (puede convivir con caché de respaldo)
     if (errorBox && errorTextEl) {
       if (state.errorMessage) {
         errorTextEl.textContent = state.errorMessage;
@@ -418,7 +590,6 @@ export function initCatalogoSection(): void {
       }
     }
 
-    // Estado 2: Carga (skeletons)
     if (state.isLoading) {
       loadingGrid.hidden = false;
       productsGrid.hidden = true;
@@ -429,14 +600,8 @@ export function initCatalogoSection(): void {
 
     loadingGrid.hidden = true;
 
-    // Filtrado puro por búsqueda, tipo y subcategoría
-    let visibleProducts = catalogoService.filterProducts(
-      state.allProducts,
-      state.filter
-    );
-
-    // Opcionalmente ocultar incompatibles si el usuario marcó el switch del banner
-    if (state.hideIncompatible && state.mixContext) {
+    let visibleProducts = catalogoService.filterProducts(state.allProducts, state.filter);
+    if (state.hideIncompatible && state.mixContext && !isQuick80gMode()) {
       visibleProducts = visibleProducts.filter((item) =>
         isProductCompatibleWithMix(item, state.mixContext)
       );
@@ -444,11 +609,9 @@ export function initCatalogoSection(): void {
 
     if (resultsCountEl) {
       const total = visibleProducts.length;
-      resultsCountEl.textContent =
-        total === 1 ? '1 sabor encontrado' : `${total} sabores encontrados`;
+      resultsCountEl.textContent = total === 1 ? '1 sabor' : `${total} sabores`;
     }
 
-    // Estado 3: Vacío
     if (visibleProducts.length === 0) {
       productsGrid.hidden = true;
       productsGrid.innerHTML = '';
@@ -456,27 +619,17 @@ export function initCatalogoSection(): void {
       return;
     }
 
-    // Estado 4: Ideal (grilla de cards)
     emptyBox.hidden = true;
     productsGrid.hidden = false;
     productsGrid.innerHTML = '';
 
     const fragment = document.createDocumentFragment();
-    const animateEntrance = shouldStaggerCards;
-    shouldStaggerCards = false;
-
-    visibleProducts.forEach((product, idx) => {
-      const card = createProductCard(product);
-      if (animateEntrance) {
-        card.classList.add('gm-cat-card--enter');
-        card.style.setProperty('--stagger-idx', String(Math.min(idx, 10)));
-      }
-      fragment.appendChild(card);
+    visibleProducts.forEach((product) => {
+      fragment.appendChild(createProductCard(product));
     });
     productsGrid.appendChild(fragment);
   }
 
-  /** Carga o recarga el inventario desde `catalogoService`. */
   async function loadInventory(): Promise<void> {
     state.isLoading = true;
     state.errorMessage = null;
@@ -486,41 +639,23 @@ export function initCatalogoSection(): void {
     state.allProducts = result.products;
     state.errorMessage = result.errorMessage;
     state.isLoading = false;
-    shouldStaggerCards = true;
-
     renderProducts();
   }
 
-  /** Limpia búsqueda y filtros activos. */
   function resetAllFilters(): void {
-    state.filter = {
-      query: '',
-      tipo: 'todos',
-      categoria: 'todas',
-    };
+    state.filter = { query: '', tipo: 'todos', categoria: 'todas' };
     state.hideIncompatible = false;
     if (searchInput) searchInput.value = '';
     if (clearSearchBtn) clearSearchBtn.hidden = true;
     if (hideIncompatibleInput) hideIncompatibleInput.checked = false;
-
     renderTypeChips();
     renderCategoryChips();
     renderProducts();
   }
 
-  // ==========================================================================
-  // EVENTOS DEL USUARIO (BUSCADOR, SWITCHES Y BOTONES DE ESTADO)
-  // ==========================================================================
   searchInput.addEventListener('input', () => {
-    const value = searchInput.value;
-    state.filter = {
-      ...state.filter,
-      query: value,
-    };
-    if (clearSearchBtn) {
-      clearSearchBtn.hidden = value.trim().length === 0;
-    }
-    shouldStaggerCards = true;
+    state.filter = { ...state.filter, query: searchInput.value };
+    if (clearSearchBtn) clearSearchBtn.hidden = searchInput.value.trim().length === 0;
     renderProducts();
   });
 
@@ -529,68 +664,48 @@ export function initCatalogoSection(): void {
     state.filter = { ...state.filter, query: '' };
     clearSearchBtn.hidden = true;
     searchInput.focus();
-    shouldStaggerCards = true;
     renderProducts();
   });
 
   hideIncompatibleInput?.addEventListener('change', () => {
     state.hideIncompatible = hideIncompatibleInput.checked;
-    shouldStaggerCards = true;
     renderProducts();
   });
 
-  resetFiltersBtn?.addEventListener('click', () => {
-    shouldStaggerCards = true;
-    resetAllFilters();
-  });
-
+  resetFiltersBtn?.addEventListener('click', resetAllFilters);
   retryBtn?.addEventListener('click', () => {
     void loadInventory();
   });
 
-  // ==========================================================================
-  // SUSCRIPCIÓN AL EVENTBUS DESACOPLADO (ESCUCHA A `mix-builder`)
-  // ==========================================================================
-  eventBus.on('mix:contextoActualizado', (mixContext) => {
-    const prevCount = state.mixContext?.selectedIds.length ?? 0;
-    state.mixContext = mixContext;
-
-    if (
-      pendingConfettiOrigin &&
-      Date.now() <= pendingConfettiOrigin.expiresAt &&
-      mixContext.tier &&
-      mixContext.selectedIds.length >= mixContext.tier.maxFlavors &&
-      mixContext.selectedIds.length > prevCount &&
-      mixContext.selectedIds.includes(pendingConfettiOrigin.productId)
-    ) {
-      const tone =
-        pendingConfettiOrigin.category === 'acido'
-          ? 'acid'
-          : pendingConfettiOrigin.category === 'salado'
-            ? 'salty'
-            : 'party';
-      burstButtonConfetti(pendingConfettiOrigin.rect, tone);
-      pendingConfettiOrigin = null;
-
-      const is80g = mixContext.tier.id === '80g';
-      showCandyToast({
-        message: is80g
-          ? '¡Bolsita de 80 g completa! Lista para añadir al carrito.'
-          : `¡Bolsa ${mixContext.tier.label} completa (${mixContext.tier.maxFlavors}/${mixContext.tier.maxFlavors} sabores)!`,
-        tone: 'sky',
-        actionLabel: 'Ir a mi bolsa',
-        onAction: () => {
-          const armador = document.getElementById('armador-mix');
-          armador?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        },
-      });
+  // Eventos de la micro-ficha de sabor
+  detailClose?.addEventListener('click', closeFlavorDetail);
+  detailOverlay?.addEventListener('click', closeFlavorDetail);
+  detailAction?.addEventListener('click', () => {
+    const product = state.activeDetailProduct;
+    if (!product) return;
+    if (isQuick80gMode()) {
+      eventBus.emit('catalogo:cantidad80gCambiada', { productId: product.id, delta: 1 });
+    } else if (state.mixContext?.selectedIds.includes(product.id)) {
+      eventBus.emit('catalogo:quitarSabor', { productId: product.id });
+    } else {
+      eventBus.emit('catalogo:saborSeleccionado', { productId: product.id });
     }
+    closeFlavorDetail();
+  });
 
+  document.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && state.activeDetailProduct) {
+      closeFlavorDetail();
+    }
+  });
+
+  // Sincronización desacoplada desde `mix-builder`
+  eventBus.on('mix:contextoActualizado', (mixContext) => {
+    state.mixContext = mixContext;
     renderMixBanner();
     renderProducts();
   });
 
-  // Arranque inicial
   renderSkeletons();
   renderTypeChips();
   renderCategoryChips();

@@ -37,6 +37,7 @@ import { inventoryRepository } from '../../gestion-datos/index';
 export interface IProductLookup {
   preload(): Promise<void>;
   getById(productId: string): Promise<ProductDTO | undefined>;
+  getAll(): Promise<ProductDTO[]>;
 }
 
 /**
@@ -97,6 +98,16 @@ export class ProductLookupAdapter implements IProductLookup {
     this.hasLoaded = false;
     await this.preload();
     return this.productMap.get(productId);
+  }
+
+  /**
+   * Retorna la lista completa de productos precargados (usado por "Sorpréndeme").
+   */
+  async getAll(): Promise<ProductDTO[]> {
+    if (!this.hasLoaded) {
+      await this.preload();
+    }
+    return Array.from(this.productMap.values());
   }
 }
 

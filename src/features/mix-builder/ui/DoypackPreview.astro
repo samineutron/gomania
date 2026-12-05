@@ -298,19 +298,27 @@
     </div>
   </div>
 
-  <!-- Ficha resumen de la bolsita de 80 g -->
+  <!-- Ficha resumen de la bolsita de 80 g (compra rápida multi-sabor o modo edición) -->
   <div class="gm-doypack-info">
     <div class="gm-doypack-meta">
-      <span class="gm-mb-pill gm-mb-pill--pink">Formato 80 g · Doypack</span>
-      <span class="gm-mb-price-tag">$1.000</span>
+      <span class="gm-mb-pill gm-mb-pill--pink">Bolsita 80 g · Doypack</span>
+      <span class="gm-mb-price-tag gm-tabular-nums" data-mb-doypack-total>$1.000 c/u</span>
     </div>
 
     <h3 class="gm-doypack-flavor-name" data-mb-doypack-name>
-      Tu bolsita individual está vacía
+      Elige tus bolsitas en el catálogo
     </h3>
     <p class="gm-doypack-hint" data-mb-doypack-hint>
-      Elige tu formato y toca 1 sabor en el catálogo (gomita dulce/ácida o maní dulce/salado) para verlo dentro del paquete.
+      Cada bolsita trae 1 solo sabor (80 g). Usa los botones + / − en el catálogo para sumar varios sabores a la vez.
     </p>
+
+    <!-- Lista compacta de bolsitas de 80 g acumuladas antes de pasar al carrito -->
+    <ul
+      class="gm-doypack-quick-list"
+      data-mb-doypack-list
+      aria-label="Bolsitas de 80 g seleccionadas"
+      hidden
+    ></ul>
 
     <button
       type="button"
@@ -331,7 +339,7 @@
       >
         <path d="M18 6 6 18M6 6l12 12"></path>
       </svg>
-      <span>Cambiar sabor</span>
+      <span data-mb-doypack-clear-label>Vaciar selección</span>
     </button>
   </div>
 </div>

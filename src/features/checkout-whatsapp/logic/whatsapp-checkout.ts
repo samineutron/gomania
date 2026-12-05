@@ -3,6 +3,12 @@
  * QUÉ HACE:
  * Lógica pura de validación, armado de mensaje WhatsApp e implementación de
  * `IPaymentProvider` para el módulo `checkout-whatsapp`.
+ * Incluye las 16 regiones de Chile, comuna y modalidad de despacho Blue Express
+ * (`domicilio` vs `sucursal`) para evitar ida y vuelta manual por WhatsApp.
+ *
+ * QUÉ PUEDES EDITAR AQUÍ:
+ * - `CHILE_REGIONS`: listado oficial de regiones mostradas en el selector.
+ * - Textos del mensaje WhatsApp en `buildWhatsAppOrderMessage()`.
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Implementa contratos de `src/contracts/checkout.contract.ts`.
@@ -15,14 +21,37 @@ import type {
   CustomerOrderDTO,
   IPaymentProvider,
   OrderResultDTO,
+  ShippingDestinationType,
 } from '../../../contracts/checkout.contract';
 import type { BagSizeId, MixProfile } from '../../../contracts/mix-builder.contract';
 import { BUSINESS_RULES, SOCIAL_LINKS, formatClp } from '../../../shared/config';
 import { orderRepository } from '../../gestion-datos';
 
+export const CHILE_REGIONS: readonly string[] = [
+  'Arica y Parinacota',
+  'Tarapacá',
+  'Antofagasta',
+  'Atacama',
+  'Coquimbo',
+  'Valparaíso',
+  'Metropolitana de Santiago',
+  "O'Higgins",
+  'Maule',
+  'Ñuble',
+  'Biobío',
+  'La Araucanía',
+  'Los Ríos',
+  'Los Lagos',
+  'Aysén',
+  'Magallanes y la Antártica Chilena',
+] as const;
+
 export interface SimpleCheckoutFormInput {
   nombre: string;
   correo: string;
+  modalidadEnvio: ShippingDestinationType;
+  region: string;
+  comuna: string;
   direccion: string;
   honeypot?: string;
 }
@@ -30,6 +59,8 @@ export interface SimpleCheckoutFormInput {
 export interface CheckoutFormErrors {
   nombre?: string;
   correo?: string;
+  region?: string;
+  comuna?: string;
   direccion?: string;
 }
 
@@ -50,7 +81,7 @@ const TIER_LABELS: Record<BagSizeId, string> = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
- * Valida los 3 campos obligatorios del formulario flotante de checkout.
+ * Valida los datos del cliente y despacho Blue Express (Domicilio o Sucursal).
  */
 export function validateCheckoutForm(input: SimpleCheckoutFormInput): {
   valid: boolean;
@@ -59,6 +90,10 @@ export function validateCheckoutForm(input: SimpleCheckoutFormInput): {
 } {
   const nombre = input.nombre.trim().replace(/\s+/g, ' ');
   const correo = input.correo.trim();
+  const modalidadEnvio: ShippingDestinationType =
+    input.modalidadEnvio === 'sucursal' ? 'sucursal' : 'domicilio';
+  const region = input.region.trim();
+  const comuna = input.comuna.trim().replace(/\s+/g, ' ');
   const direccion = input.direccion.trim().replace(/\s+/g, ' ');
   const honeypot = (input.honeypot ?? '').trim();
 
@@ -72,41 +107,66 @@ export function validateCheckoutForm(input: SimpleCheckoutFormInput): {
     errors.correo = 'Ingresa un correo electrónico válido.';
   }
 
-  if (direccion.length < 6) {
-    errors.direccion = 'Ingresa la dirección completa de tu domicilio.';
+  if (!region) {
+    errors.region = 'Selecciona tu región.';
+  }
+
+  if (comuna.length < 2) {
+    errors.comuna = 'Ingresa tu comuna.';
+  }
+
+  if (direccion.length < 5) {
+    errors.direccion =
+      modalidadEnvio === 'sucursal'
+        ? 'Indica el nombre o calle de la sucursal Blue Express.'
+        : 'Ingresa la dirección completa de tu domicilio.';
   }
 
   return {
     valid: Object.keys(errors).length === 0,
     errors,
-    cleaned: { nombre, correo, direccion, honeypot },
+    cleaned: {
+      nombre,
+      correo,
+      modalidadEnvio,
+      region,
+      comuna,
+      direccion,
+      honeypot,
+    },
   };
 }
 
 /**
  * Construye el mensaje completo para enviar el pedido por WhatsApp,
- * incluyendo los datos del cliente, el detalle de bolsas/sabores y la
- * nota de seguimiento por correo y WhatsApp.
+ * incluyendo modalidad Blue Express, región, comuna y detalle de bolsas.
  */
 export function buildWhatsAppOrderMessage(
   customer: CustomerOrderDTO,
   cart: CartStateDTO,
   folio?: string
 ): string {
-  const lines: string[] = [
-    '¡Hola GoManía! Quiero finalizar mi compra:',
-  ];
+  const lines: string[] = ['¡Hola GoManía! Quiero finalizar mi compra:'];
 
   if (folio && folio.trim() !== '') {
     lines.push(`N° de pedido: ${folio.trim()}`);
   }
 
+  const modalityLabel =
+    customer.modalidadEnvio === 'sucursal'
+      ? 'Retiro en sucursal Blue Express (por pagar)'
+      : 'Envío a domicilio Blue Express (por pagar)';
+  const addressLabel =
+    customer.modalidadEnvio === 'sucursal' ? 'Sucursal Blue Express' : 'Dirección';
+
   lines.push(
     '',
-    '*Datos del cliente*',
+    '*Datos del cliente y despacho*',
     `• Nombre y apellido: ${customer.nombre}`,
     `• Correo electrónico: ${customer.correo}`,
-    `• Dirección de domicilio: ${customer.direccion || 'Por confirmar'}`,
+    `• Modalidad: ${modalityLabel}`,
+    `• Región y comuna: ${[customer.comuna, customer.region].filter(Boolean).join(', ') || 'Por confirmar'}`,
+    `• ${addressLabel}: ${customer.direccion || 'Por confirmar'}`,
     '',
     '*Detalle del pedido*'
   );
@@ -138,9 +198,6 @@ export function buildWhatsAppOrderMessage(
   return lines.join('\n');
 }
 
-/**
- * Genera el enlace `https://wa.me/...` sanitizando el número de destino.
- */
 export function buildWhatsAppUrl(
   messageText: string,
   whatsappNumber: string = SOCIAL_LINKS.whatsappNumber
@@ -152,9 +209,6 @@ export function buildWhatsAppUrl(
     : `https://wa.me/?text=${encodedText}`;
 }
 
-/**
- * Adaptador concreto de `IPaymentProvider` para el flujo por WhatsApp.
- */
 export class WhatsAppPaymentAdapter implements IPaymentProvider {
   readonly providerName = 'whatsapp';
 
@@ -170,10 +224,6 @@ export class WhatsAppPaymentAdapter implements IPaymentProvider {
 
 const defaultPaymentProvider = new WhatsAppPaymentAdapter();
 
-/**
- * Registra el pedido en el backend si está disponible (sin bloquear la venta si
- * falla) y retorna el resultado con el enlace y texto de WhatsApp listos.
- */
 export async function submitWhatsAppOrder(
   input: SimpleCheckoutFormInput,
   cart: CartStateDTO
@@ -182,7 +232,14 @@ export async function submitWhatsAppOrder(
     nombre: input.nombre,
     correo: input.correo,
     entrega: 'blue-express',
+    modalidadEnvio: input.modalidadEnvio,
+    region: input.region,
+    comuna: input.comuna,
     direccion: input.direccion,
+    notas:
+      input.modalidadEnvio === 'sucursal'
+        ? 'Retiro en sucursal Blue Express'
+        : 'Despacho a domicilio Blue Express',
     honeypot: input.honeypot,
   };
 

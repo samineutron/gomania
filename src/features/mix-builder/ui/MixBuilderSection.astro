@@ -2,26 +2,22 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Sección visual principal del módulo `mix-builder` para GoManía SpA.
- * Guía paso a paso al cliente para armar su bolsa:
- * 1. Selector de formato fijo (`80g=$1.000/1`, `500g=$6.500/3`, `1kg=$12.000/5`,
- *    `2kg=$24.000/10`, `3kg=$36.000/15`).
- * 2. Selector obligatorio de perfil (`Mix Dulce / Ácido` o `Mix Salado`) al
- *    elegir `500g` o más.
- * 3. Vista previa modular: `<DoypackPreview />` (solo 80 g) o
- *    `<KraftBagPreview />` (500 g a 3 kg con chips removibles).
- * 4. Botón principal "Añadir al carrito" y barra fija inferior en móvil con
- *    progreso en vivo (`ej. 2/5 sabores · 250g c/u`).
+ * Panel visual principal del módulo `mix-builder` (Fase 2 UX):
+ * - Funciona como columna fija (`sticky`) junto al catálogo en escritorio y
+ *   como cabecera compacta + barra inferior expansible (*bottom sheet*) en móvil.
+ * - Ofrece 2 modos claros mediante pestañas:
+ *   1) `Bolsitas 80 g ($1.000)`: compra rápida multi-sabor con selector `−/+`
+ *      en el catálogo y preview Doypack único en vivo.
+ *   2) `Mix Grande (500 g – 3 kg)`: selección de tramo fijo, perfil obligatorio
+ *      (`Dulce / Ácido` vs `Salado`), botón *"Sorpréndeme"* y bolsa Kraft con
+ *      chips removibles.
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - Títulos y textos de ayuda en el HTML de abajo.
- * - Los precios y cupos se leen automáticamente desde `BAG_TIERS` en
- *   `src/shared/config.ts`.
- * - Todos los colores usan exclusivamente tokens de `src/shared/tokens.css`
- *   para soportar los 3 temas (`impacto-rosado`, `candy-limpio`, `pop-dual`).
+ * - Textos de pestañas, botones y ayudas en el HTML.
+ * - Precios y cupos se leen automáticamente desde `BAG_TIERS` (`src/shared/config.ts`).
  *
  * CON QUÉ MÓDULO CONECTA:
- * - Se monta en `#armador-mix` de `src/pages/index.astro` (arriba de `#catalogo`).
+ * - Se monta en `#armador-mix` dentro de `.gm-shop-workbench` (`src/pages/index.astro`).
  * - Compone `DoypackPreview.astro` y `KraftBagPreview.astro`.
  * - Ejecuta `initMixBuilderSection()` desde `./mix-builder.client.ts`.
  * ============================================================================
@@ -29,107 +25,93 @@
 import { BAG_TIERS, formatClp } from '../../../shared/config';
 import DoypackPreview from './DoypackPreview.astro';
 import KraftBagPreview from './KraftBagPreview.astro';
+
+const mixLargeTiers = BAG_TIERS.filter((tier) => tier.id !== '80g');
 ---
 
-<div id="mix-builder-module" class="gm-mb-wrapper" aria-labelledby="mix-builder-heading">
-  <div class="gm-mb-container">
-    <!-- Encabezado de sección -->
-    <header class="gm-mb-header" data-reveal>
-      <h2 id="mix-builder-heading" class="gm-mb-title">Arma tu bolsa a tu pinta</h2>
-      <p class="gm-mb-subtitle">
-        Elige tu formato y toca los sabores en el catálogo de abajo. Dulces y ácidos se mezclan libremente; salados van en bolsa aparte.
-      </p>
-    </header>
-
-    <!-- Banner de modo edición (visible solo al editar un ítem desde el carrito) -->
-    <div class="gm-mb-edit-banner" data-mb-edit-banner hidden role="status">
-      <div class="gm-mb-edit-banner-copy">
-        <svg
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 20h9"></path>
-          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-        </svg>
-        <span>Modo edición activo: estás modificando una bolsa de tu carrito.</span>
-      </div>
-      <button type="button" class="gm-mb-edit-cancel" data-mb-cancel-edit>
-        Cancelar edición
-      </button>
+<div id="mix-builder-module" class="gm-mb-wrapper" aria-label="Armador de bolsas GoManía">
+  <!-- Banner de modo edición (visible solo al editar una bolsa desde el carrito) -->
+  <div class="gm-mb-edit-banner" data-mb-edit-banner hidden role="status">
+    <div class="gm-mb-edit-banner-copy">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+      </svg>
+      <span>Editando una bolsa de tu carrito</span>
     </div>
+    <button type="button" class="gm-mb-edit-cancel" data-mb-cancel-edit>
+      Cancelar
+    </button>
+  </div>
 
-    <!-- Alerta dinámica (errores de regla/stock o confirmación breve) -->
-    <div class="gm-mb-alert" data-mb-alert hidden role="alert" aria-live="assertive">
-      <span class="gm-mb-alert-text" data-mb-alert-text></span>
+  <!-- Alerta dinámica -->
+  <div class="gm-mb-alert" data-mb-alert hidden role="alert" aria-live="assertive">
+    <span class="gm-mb-alert-text" data-mb-alert-text></span>
+    <button type="button" class="gm-mb-alert-close" aria-label="Cerrar aviso" data-mb-alert-close>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- TARJETA PRINCIPAL DEL ARMADOR (STICKY EN ESCRITORIO) -->
+  <div class="gm-mb-card">
+    <!-- SELECTOR DE MODO (2 PESTAÑAS CLARAS) -->
+    <div class="gm-mb-mode-tabs" role="tablist" aria-label="Tipo de pedido">
       <button
         type="button"
-        class="gm-mb-alert-close"
-        aria-label="Cerrar aviso"
-        data-mb-alert-close
+        role="tab"
+        class="gm-mb-mode-tab is-active"
+        data-mb-mode="individual-80g"
+        aria-selected="true"
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.3"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M18 6 6 18M6 6l12 12"></path>
-        </svg>
+        <strong>Bolsitas 80 g</strong>
+        <small>$1.000 c/u · 1 sabor</small>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="gm-mb-mode-tab"
+        data-mb-mode="mix-grande"
+        aria-selected="false"
+      >
+        <strong>Mix Grande</strong>
+        <small>500 g a 3 kg · varios sabores</small>
       </button>
     </div>
 
-    <!-- Tarjeta principal del armador -->
-    <div class="gm-mb-card" data-reveal>
-      <!-- PASO 1: Selector de formato fijo (80 g a 3 kg) -->
-      <section class="gm-mb-step" aria-labelledby="mb-step-tier-label">
+    <!-- CONTROLES EXCLUSIVOS DE MIX GRANDE (500 g a 3 kg) -->
+    <div class="gm-mb-mix-controls" data-mb-mix-controls hidden>
+      <!-- Paso 1: Tamaño del mix -->
+      <div class="gm-mb-step">
         <div class="gm-mb-step-head">
           <span class="gm-mb-step-num">1</span>
-          <h3 id="mb-step-tier-label" class="gm-mb-step-title">Elige el tamaño de tu bolsa</h3>
+          <h3 class="gm-mb-step-title">Tamaño de tu bolsa Kraft</h3>
         </div>
 
-        <div class="gm-mb-tiers-grid" role="group" aria-label="Formatos de bolsa disponibles">
-          {BAG_TIERS.map((tier) => (
+        <div class="gm-mb-tiers-grid" role="group" aria-label="Formatos de Mix Grande">
+          {mixLargeTiers.map((tier) => (
             <button
               type="button"
-              class={`gm-mb-tier-btn ${tier.id === '80g' ? 'gm-mb-tier-btn--active' : ''}`}
+              class={`gm-mb-tier-btn ${tier.id === '500g' ? 'gm-mb-tier-btn--active' : ''}`}
               data-mb-tier={tier.id}
-              aria-pressed={tier.id === '80g' ? 'true' : 'false'}
+              aria-pressed={tier.id === '500g' ? 'true' : 'false'}
             >
               <span class="gm-mb-tier-weight">{tier.label}</span>
-              <span class="gm-mb-tier-price">{formatClp(tier.priceClp)}</span>
-              <span class="gm-mb-tier-cap">
-                {tier.maxFlavors === 1
-                  ? '1 sabor exacto'
-                  : `Hasta ${tier.maxFlavors} sabores`}
-              </span>
+              <span class="gm-mb-tier-price gm-tabular-nums">{formatClp(tier.priceClp)}</span>
+              <span class="gm-mb-tier-cap">Hasta {tier.maxFlavors}</span>
             </button>
           ))}
         </div>
-      </section>
+      </div>
 
-      <!-- PASO 2 (OBLIGATORIO en 500 g a 3 kg): Selector de perfil Dulce/Ácido vs Salado -->
-      <section
-        class="gm-mb-step gm-mb-profile-step"
-        data-mb-profile-step
-        aria-labelledby="mb-step-profile-label"
-        hidden
-      >
+      <!-- Paso 2: Perfil obligatorio Dulce/Ácido vs Salado -->
+      <div class="gm-mb-step gm-mb-profile-step" data-mb-profile-step>
         <div class="gm-mb-step-head">
-          <span class="gm-mb-step-num">2</span>
-          <h3 id="mb-step-profile-label" class="gm-mb-step-title">
-            Elige el perfil de tu mix <span class="gm-mb-required-tag">Obligatorio</span>
+          <span class="gm-mb-step-num gm-mb-step-num--sky">2</span>
+          <h3 class="gm-mb-step-title">
+            Perfil del mix <span class="gm-mb-required-tag">Obligatorio</span>
           </h3>
         </div>
 
@@ -140,15 +122,9 @@ import KraftBagPreview from './KraftBagPreview.astro';
             data-mb-profile="dulce-acido"
             aria-pressed="false"
           >
-            <span class="gm-mb-profile-icon gm-mb-profile-icon--sweet" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                <path d="M19 3v4M21 5h-4"></path>
-              </svg>
-            </span>
             <span class="gm-mb-profile-copy">
-              <strong>Mix Dulce / Ácido</strong>
-              <small>Gomitas dulces, ácidas y maní dulce</small>
+              <strong>Dulce / Ácido</strong>
+              <small>Gomitas y maní dulce</small>
             </span>
           </button>
 
@@ -158,175 +134,137 @@ import KraftBagPreview from './KraftBagPreview.astro';
             data-mb-profile="salado"
             aria-pressed="false"
           >
-            <span class="gm-mb-profile-icon gm-mb-profile-icon--salty" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2v4M4.9 4.9l2.8 2.8M2 12h4M19.1 4.9l-2.8 2.8M22 12h-4"></path>
-                <circle cx="12" cy="14" r="5"></circle>
-              </svg>
-            </span>
             <span class="gm-mb-profile-copy">
               <strong>Mix Salado</strong>
-              <small>Solo maní salado (sin mezclar con dulces)</small>
+              <small>Solo maní salado</small>
             </span>
           </button>
         </div>
 
         <p class="gm-mb-profile-hint" data-mb-profile-hint>
-          Paso obligatorio: elige primero si tu bolsa será Dulce / Ácido o Salado.
+          Elige si tu bolsa será Dulce / Ácido o Salado (no se mezclan).
         </p>
-      </section>
-
-      <!-- PASO 3: Previsualización visual (Doypack 80g o Bolsa Papel Kraft 500g+) -->
-      <div class="gm-mb-preview-area">
-        <DoypackPreview />
-        <KraftBagPreview />
       </div>
+    </div>
 
-      <!-- Barra de acción principal dentro de la tarjeta -->
-      <div class="gm-mb-footer-actions">
-        <p class="gm-mb-submit-hint" data-mb-submit-hint data-state="muted">
-          Toca 1 sabor del catálogo para llenar tu bolsita de 80 g.
-        </p>
+    <!-- PREVISUALIZACIÓN VISUAL EN VIVO (DOYPACK 80g O KRAFT 500g+) -->
+    <div class="gm-mb-preview-area">
+      <DoypackPreview />
+      <KraftBagPreview />
+    </div>
 
-        <div class="gm-mb-cta-row">
-          <a href="#catalogo" class="gm-mb-secondary-link" data-mb-jump-catalog>
-            <span>Ir a elegir sabores</span>
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12l7 7 7-7"></path>
-            </svg>
-          </a>
+    <!-- ACCIÓN PRINCIPAL DENTRO DEL PANEL -->
+    <div class="gm-mb-footer-actions">
+      <p class="gm-mb-submit-hint" data-mb-submit-hint data-state="muted">
+        Usa + en el catálogo para sumar tus bolsitas de 80 g.
+      </p>
 
-          <button
-            type="button"
-            class="gm-mb-submit-btn"
-            data-mb-submit
-            disabled
-            aria-disabled="true"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="9" cy="21" r="1"></circle>
-              <circle cx="20" cy="21" r="1"></circle>
-              <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"></path>
-            </svg>
-            <span data-mb-submit-text>Añadir bolsita de 80 g ($1.000)</span>
-          </button>
-        </div>
+      <div class="gm-mb-cta-row">
+        <button
+          type="button"
+          class="gm-mb-submit-btn"
+          data-mb-submit
+          disabled
+          aria-disabled="true"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+          <span data-mb-submit-text>Añadir al carrito</span>
+        </button>
+
+        <a href="#catalogo" class="gm-mb-mobile-jump" data-mb-jump-catalog>
+          Ver sabores abajo ↓
+        </a>
       </div>
     </div>
   </div>
 
-  <!-- BARRA FIJA INFERIOR EN MÓVIL (zona del pulgar mientras navega el catálogo) -->
-  <div class="gm-mb-mobile-bar" data-mb-mobile-bar role="region" aria-label="Progreso de tu bolsa">
-    <a href="#armador-mix" class="gm-mb-mobile-summary" aria-label="Ver detalle de tu bolsa">
-      <strong class="gm-mb-mobile-title" data-mb-mobile-title>80 g · $1.000</strong>
-      <span class="gm-mb-mobile-progress" data-mb-mobile-progress>0/1 sabor · Toca un sabor abajo</span>
-    </a>
-
-    <button
-      type="button"
-      class="gm-mb-mobile-cta"
-      data-mb-mobile-submit
-      disabled
-      aria-disabled="true"
+  <!-- BARRA FIJA INFERIOR EN MÓVIL CON HOJA EXPANSIBLE (BOTTOM SHEET) -->
+  <div class="gm-mb-mobile-dock" data-mb-mobile-dock>
+    <!-- Hoja desplegable con el detalle de sabores seleccionados -->
+    <div
+      id="gm-mb-mobile-sheet"
+      class="gm-mb-mobile-sheet"
+      data-mb-mobile-sheet
+      hidden
+      role="region"
+      aria-label="Sabores en tu bolsa actual"
     >
-      <span data-mb-mobile-submit-text>Añadir al carrito</span>
-    </button>
+      <div class="gm-mb-mobile-sheet-head">
+        <strong data-mb-sheet-title>Tu selección actual</strong>
+        <button type="button" class="gm-mb-sheet-close" data-mb-sheet-close aria-label="Ocultar detalle">
+          Ocultar
+        </button>
+      </div>
+      <ul class="gm-mb-mobile-sheet-list" data-mb-sheet-list></ul>
+      <p class="gm-mb-mobile-sheet-empty" data-mb-sheet-empty hidden>
+        Aún no agregas sabores. Toca cualquiera del catálogo para comenzar.
+      </p>
+    </div>
+
+    <!-- Barra siempre visible en la zona del pulgar -->
+    <div class="gm-mb-mobile-bar" data-mb-mobile-bar role="region" aria-label="Resumen de tu bolsa">
+      <button
+        type="button"
+        class="gm-mb-mobile-summary"
+        data-mb-mobile-toggle
+        aria-expanded="false"
+        aria-controls="gm-mb-mobile-sheet"
+      >
+        <span class="gm-mb-mobile-summary-top">
+          <strong class="gm-mb-mobile-title gm-tabular-nums" data-mb-mobile-title>Bolsitas 80 g · $0</strong>
+          <svg class="gm-mb-mobile-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m18 15-6-6-6 6" />
+          </svg>
+        </span>
+        <span class="gm-mb-mobile-progress" data-mb-mobile-progress>0 bolsitas · Toca + en tus sabores</span>
+      </button>
+
+      <button
+        type="button"
+        class="gm-mb-mobile-cta"
+        data-mb-mobile-submit
+        disabled
+        aria-disabled="true"
+      >
+        <span data-mb-mobile-submit-text>Añadir</span>
+      </button>
+    </div>
   </div>
 </div>
 
 <script>
   import { initMixBuilderSection } from './mix-builder.client';
-
-  // Inicializa el controlador del armador al cargar el documento
   initMixBuilderSection();
 </script>
 
 <style is:global>
   /* ==========================================================================
-   * ESTILOS ENCAPSULADOS DEL MÓDULO `mix-builder` (#mix-builder-module)
-   * Usa EXCLUSIVAMENTE tokens de `src/shared/tokens.css` para respetar los 3
-   * temas intercambiables (`impacto-rosado`, `candy-limpio`, `pop-dual`).
+   * ESTILOS ENCAPSULADOS DEL MÓDULO `mix-builder` (Fase 2 — Sticky Workbench)
    * ========================================================================== */
-
   #mix-builder-module.gm-mb-wrapper {
-    background-color: var(--bg-canvas);
     color: var(--text-main);
-    padding: 2.25rem 1rem 1.5rem;
-  }
-
-  #mix-builder-module .gm-mb-container {
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 1.15rem;
-  }
-
-  /* Encabezado */
-  #mix-builder-module .gm-mb-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-  }
-
-  #mix-builder-module .gm-mb-eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--brand-pink);
-  }
-
-  #mix-builder-module .gm-mb-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-3xl);
-    line-height: 1.1;
-    color: var(--text-main);
-  }
-
-  #mix-builder-module .gm-mb-subtitle {
-    margin: 0.15rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    max-width: 62ch;
+    gap: 0.75rem;
   }
 
   /* Banner modo edición */
   #mix-builder-module .gm-mb-edit-banner {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius-md, 0.75rem);
-    background-color: color-mix(in srgb, var(--brand-sky) 14%, var(--bg-surface));
-    border: 1.5px solid var(--brand-sky);
+    gap: 0.65rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-md);
+    background-color: var(--brand-sky-soft);
+    border: 1.5px solid var(--brand-sky-dark);
     color: var(--text-main);
-    font-size: 0.9rem;
-    font-weight: 600;
+    font-size: 0.85rem;
+    font-weight: 700;
   }
 
   #mix-builder-module .gm-mb-edit-banner[hidden] {
@@ -336,24 +274,18 @@ import KraftBagPreview from './KraftBagPreview.astro';
   #mix-builder-module .gm-mb-edit-banner-copy {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
   #mix-builder-module .gm-mb-edit-cancel {
-    min-height: 40px;
-    padding: 0.4rem 0.9rem;
-    border-radius: 999px;
-    border: 1px solid var(--text-main);
+    min-height: 36px;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--text-main);
     background-color: var(--bg-surface);
     color: var(--text-main);
     font-weight: 700;
-    font-size: 0.84rem;
-    cursor: pointer;
-  }
-
-  #mix-builder-module .gm-mb-edit-cancel:hover {
-    background-color: var(--cta-primary);
-    color: var(--text-on-brand);
+    font-size: 0.8rem;
   }
 
   /* Caja de alertas */
@@ -361,10 +293,10 @@ import KraftBagPreview from './KraftBagPreview.astro';
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius-md, 0.75rem);
-    font-size: 0.9rem;
+    gap: 0.65rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
     font-weight: 600;
     border: 1px solid transparent;
   }
@@ -374,273 +306,286 @@ import KraftBagPreview from './KraftBagPreview.astro';
   }
 
   #mix-builder-module .gm-mb-alert--error {
-    background-color: color-mix(in srgb, var(--state-error) 10%, var(--bg-surface));
+    background-color: var(--state-error-bg);
     border-color: color-mix(in srgb, var(--state-error) 35%, transparent);
     color: var(--state-error);
   }
 
   #mix-builder-module .gm-mb-alert--warn {
-    background-color: color-mix(in srgb, var(--state-warn) 12%, var(--bg-surface));
-    border-color: color-mix(in srgb, var(--state-warn) 38%, transparent);
+    background-color: var(--state-warn-bg);
+    border-color: color-mix(in srgb, var(--state-warn) 35%, transparent);
     color: var(--state-warn);
   }
 
   #mix-builder-module .gm-mb-alert--success {
-    background-color: color-mix(in srgb, var(--state-success) 12%, var(--bg-surface));
-    border-color: color-mix(in srgb, var(--state-success) 38%, transparent);
+    background-color: var(--state-success-bg);
+    border-color: color-mix(in srgb, var(--state-success) 35%, transparent);
     color: var(--state-success);
   }
 
   #mix-builder-module .gm-mb-alert--info {
-    background-color: color-mix(in srgb, var(--brand-sky) 12%, var(--bg-surface));
-    border-color: color-mix(in srgb, var(--brand-sky) 35%, transparent);
+    background-color: var(--brand-sky-soft);
+    border-color: color-mix(in srgb, var(--brand-sky-dark) 30%, transparent);
     color: var(--text-main);
   }
 
   #mix-builder-module .gm-mb-alert-close {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 34px;
+    min-height: 34px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: transparent;
     color: currentColor;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
     flex-shrink: 0;
   }
 
-  /* Tarjeta principal */
+  /* Tarjeta principal sticky */
   #mix-builder-module .gm-mb-card {
     background-color: var(--bg-surface);
-    border-radius: var(--radius-lg, 1.15rem);
-    border: var(--border-width, 1px) solid var(--border-subtle, rgba(17, 24, 39, 0.1));
-    box-shadow: var(--shadow-sm, 0 4px 16px rgba(17, 24, 39, 0.06));
-    padding: 1.15rem;
+    border-radius: var(--radius-xl);
+    border: var(--border-width) solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    padding: 1.05rem;
     display: flex;
     flex-direction: column;
-    gap: 1.35rem;
+    gap: 1rem;
   }
 
-  @media (min-width: 768px) {
-    #mix-builder-module .gm-mb-card {
-      padding: 1.6rem;
-    }
-  }
-
-  /* Pasos numerados */
-  #mix-builder-module .gm-mb-step {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  #mix-builder-module .gm-mb-step[hidden] {
-    display: none;
-  }
-
-  #mix-builder-module .gm-mb-step-head {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-  }
-
-  #mix-builder-module .gm-mb-step-num {
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    background-color: var(--brand-pink-dark);
-    color: var(--text-on-brand);
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 0.9rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  #mix-builder-module .gm-mb-step-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    color: var(--text-main);
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
-  #mix-builder-module .gm-mb-required-tag {
-    font-family: inherit;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    padding: 0.18rem 0.6rem;
-    border-radius: 999px;
-    background-color: var(--brand-pink-soft);
-    color: var(--brand-pink-dark);
-  }
-
-  /* Grid de tramos (mobile-first, 2 col en celular, 5 col en desktop) */
-  #mix-builder-module .gm-mb-tiers-grid {
+  /* Pestañas de 2 modos claros */
+  #mix-builder-module .gm-mb-mode-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.65rem;
-  }
-
-  @media (min-width: 640px) {
-    #mix-builder-module .gm-mb-tiers-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 960px) {
-    #mix-builder-module .gm-mb-tiers-grid {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-  }
-
-  #mix-builder-module .gm-mb-tier-btn {
-    min-height: 78px;
-    padding: 0.75rem 0.7rem;
-    border-radius: var(--radius-md, 0.85rem);
-    border: 2px solid var(--border-subtle, rgba(17, 24, 39, 0.12));
+    gap: 6px;
+    padding: 5px;
+    border-radius: var(--radius-lg);
     background-color: var(--bg-canvas);
-    color: var(--text-main);
+    border: 1px solid var(--border-color);
+  }
+
+  #mix-builder-module .gm-mb-mode-tab {
+    min-height: 54px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid transparent;
+    background-color: transparent;
+    color: var(--text-muted);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    gap: 0.15rem;
-    cursor: pointer;
-    font-family: inherit;
-    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+    gap: 2px;
+    transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
   }
 
-  #mix-builder-module .gm-mb-tier-btn:hover {
-    border-color: var(--brand-sky);
-    transform: translateY(-2px);
-  }
-
-  #mix-builder-module .gm-mb-tier-btn--active {
-    background-color: var(--brand-pink-dark);
-    border-color: var(--brand-pink-dark);
-    color: var(--text-on-brand);
-    box-shadow: 0 8px 20px color-mix(in srgb, var(--brand-pink-dark) 28%, transparent);
-  }
-
-  #mix-builder-module .gm-mb-tier-weight {
+  #mix-builder-module .gm-mb-mode-tab strong {
     font-family: var(--font-display);
-    font-size: 1.25rem;
+    font-size: 0.96rem;
     font-weight: 800;
-    line-height: 1.15;
+    line-height: 1.1;
   }
 
-  #mix-builder-module .gm-mb-tier-price {
-    font-size: 0.92rem;
-    font-weight: 700;
+  #mix-builder-module .gm-mb-mode-tab small {
+    font-size: 0.72rem;
+    font-weight: 600;
+    opacity: 0.88;
   }
 
-  #mix-builder-module .gm-mb-tier-cap {
-    font-size: 0.75rem;
-    opacity: 0.86;
-  }
-
-  /* Paso 2: Selector de perfil */
-  #mix-builder-module .gm-mb-profile-step {
-    padding: 1rem;
-    border-radius: var(--radius-md, 0.85rem);
-    background-color: var(--bg-canvas);
-    border: 1.5px solid var(--border-subtle, rgba(17, 24, 39, 0.1));
-  }
-
-  #mix-builder-module .gm-mb-profile-step--pending {
-    border-color: var(--brand-pink);
-    background-color: color-mix(in srgb, var(--brand-pink) 6%, var(--bg-canvas));
-  }
-
-  #mix-builder-module .gm-mb-profile-grid {
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 0.65rem;
-  }
-
-  @media (min-width: 640px) {
-    #mix-builder-module .gm-mb-profile-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  #mix-builder-module .gm-mb-profile-btn {
-    min-height: 64px;
-    padding: 0.8rem 1rem;
-    border-radius: var(--radius-md, 0.8rem);
-    border: 2px solid var(--border-subtle, rgba(17, 24, 39, 0.14));
-    background-color: var(--bg-surface);
+  #mix-builder-module .gm-mb-mode-tab:hover:not(.is-active) {
     color: var(--text-main);
+    background-color: rgba(255, 255, 255, 0.7);
+  }
+
+  #mix-builder-module .gm-mb-mode-tab.is-active {
+    background-color: var(--brand-pink-dark);
+    color: #FFFFFF;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Controles de Mix Grande */
+  #mix-builder-module .gm-mb-mix-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  #mix-builder-module .gm-mb-mix-controls[hidden] {
+    display: none;
+  }
+
+  #mix-builder-module .gm-mb-step {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  #mix-builder-module .gm-mb-step-head {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    text-align: left;
-    cursor: pointer;
-    font-family: inherit;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+    gap: 0.45rem;
   }
 
-  #mix-builder-module .gm-mb-profile-btn:hover {
-    border-color: var(--brand-sky);
-  }
-
-  #mix-builder-module .gm-mb-profile-btn--active {
-    border-color: var(--cta-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-sky) 28%, transparent);
-  }
-
-  #mix-builder-module .gm-mb-profile-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
+  #mix-builder-module .gm-mb-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-dark);
+    color: #FFFFFF;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.82rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
 
-  #mix-builder-module .gm-mb-profile-icon--sweet {
-    background-color: color-mix(in srgb, var(--brand-pink) 16%, var(--bg-surface));
-    color: var(--brand-pink);
-  }
-
-  #mix-builder-module .gm-mb-profile-step .gm-mb-step-num {
+  #mix-builder-module .gm-mb-step-num--sky {
     background-color: var(--brand-sky-dark);
   }
 
-  #mix-builder-module .gm-mb-profile-icon--salty {
-    background-color: var(--candy-peach-bg, #FFEDD5);
-    color: var(--candy-peach-text, #9A3412);
+  #mix-builder-module .gm-mb-step-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  #mix-builder-module .gm-mb-required-tag {
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-soft);
+    color: var(--brand-pink-dark);
+  }
+
+  /* Grid 4 tramos de Mix Grande (2x2 compacto y fácil de tocar) */
+  #mix-builder-module .gm-mb-tiers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 640px) and (max-width: 1079px) {
+    #mix-builder-module .gm-mb-tiers-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  #mix-builder-module .gm-mb-tier-btn {
+    min-height: 68px;
+    padding: 0.55rem 0.5rem;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-color);
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  #mix-builder-module .gm-mb-tier-btn:hover {
+    border-color: var(--brand-sky-dark);
+    transform: translateY(-1px);
+  }
+
+  #mix-builder-module .gm-mb-tier-btn--active {
+    background-color: var(--brand-pink-dark);
+    border-color: var(--brand-pink-dark);
+    color: #FFFFFF;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-pink-dark) 26%, transparent);
+  }
+
+  #mix-builder-module .gm-mb-tier-weight {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  #mix-builder-module .gm-mb-tier-price {
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  #mix-builder-module .gm-mb-tier-cap {
+    font-size: 0.72rem;
+    opacity: 0.9;
+  }
+
+  /* Selector de perfil Dulce/Ácido vs Salado */
+  #mix-builder-module .gm-mb-profile-step {
+    padding: 0.8rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-canvas);
+    border: 1.5px solid var(--border-color);
+  }
+
+  #mix-builder-module .gm-mb-profile-step--pending {
+    border-color: var(--brand-pink);
+    background-color: var(--bg-soft);
+  }
+
+  #mix-builder-module .gm-mb-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  #mix-builder-module .gm-mb-profile-btn {
+    min-height: 56px;
+    padding: 0.55rem 0.7rem;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-color);
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  #mix-builder-module .gm-mb-profile-btn:hover {
+    border-color: var(--brand-sky-dark);
+  }
+
+  #mix-builder-module .gm-mb-profile-btn--active {
+    border-color: var(--cta-primary);
+    background-color: var(--brand-sky-soft);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-sky-dark) 22%, transparent);
   }
 
   #mix-builder-module .gm-mb-profile-copy {
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 1px;
   }
 
   #mix-builder-module .gm-mb-profile-copy strong {
-    font-size: 0.98rem;
+    font-size: 0.88rem;
+    line-height: 1.15;
   }
 
   #mix-builder-module .gm-mb-profile-copy small {
-    font-size: 0.8rem;
+    font-size: 0.72rem;
     color: var(--text-muted);
+    line-height: 1.2;
   }
 
   #mix-builder-module .gm-mb-profile-hint {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: 0.78rem;
     color: var(--text-muted);
     font-weight: 600;
   }
@@ -649,28 +594,28 @@ import KraftBagPreview from './KraftBagPreview.astro';
    * ÁREA DE PREVISUALIZACIÓN (DOYPACK 80g & KRAFT 500g-3kg)
    * ========================================================================== */
   #mix-builder-module .gm-mb-preview-panel {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-    align-items: center;
-    padding: 1rem;
-    border-radius: var(--radius-md, 0.9rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 0.9rem;
+    border-radius: var(--radius-lg);
     background-color: var(--bg-canvas);
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.08));
+    border: 1px solid var(--border-color);
   }
 
   #mix-builder-module .gm-mb-preview-panel[hidden] {
     display: none;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 640px) and (max-width: 1079px) {
     #mix-builder-module .gm-mb-preview-panel {
-      grid-template-columns: 240px 1fr;
-      padding: 1.25rem 1.5rem;
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      align-items: center;
     }
   }
 
-  /* --- DOYPACK 80g --- */
+  /* Doypack 80g compacto dentro del panel sticky */
   #mix-builder-module .gm-doypack-stage {
     display: flex;
     justify-content: center;
@@ -678,9 +623,9 @@ import KraftBagPreview from './KraftBagPreview.astro';
 
   #mix-builder-module .gm-doypack-pouch {
     position: relative;
-    width: 205px;
+    width: 148px;
     aspect-ratio: 240 / 390;
-    filter: drop-shadow(0 10px 18px rgba(17, 24, 39, 0.14));
+    filter: drop-shadow(0 8px 16px rgba(28, 22, 36, 0.14));
   }
 
   #mix-builder-module .gm-doypack-shell-svg,
@@ -693,7 +638,6 @@ import KraftBagPreview from './KraftBagPreview.astro';
     pointer-events: none;
   }
 
-  /* Ventana transparente curva alineada detrás de la máscara del Doypack */
   #mix-builder-module .gm-doypack-window {
     position: absolute;
     z-index: 1;
@@ -707,7 +651,7 @@ import KraftBagPreview from './KraftBagPreview.astro';
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: inset 0 4px 12px rgba(17, 24, 39, 0.16);
+    box-shadow: inset 0 4px 10px rgba(28, 22, 36, 0.14);
   }
 
   #mix-builder-module .gm-doypack-product-img {
@@ -717,7 +661,10 @@ import KraftBagPreview from './KraftBagPreview.astro';
     display: block;
   }
 
-  #mix-builder-module .gm-doypack-product-img[hidden] {
+  #mix-builder-module .gm-doypack-product-img[hidden],
+  #mix-builder-module .gm-doypack-window-empty[hidden],
+  #mix-builder-module .gm-doypack-sticker-img[hidden],
+  #mix-builder-module .gm-doypack-sticker-placeholder[hidden] {
     display: none;
   }
 
@@ -726,20 +673,15 @@ import KraftBagPreview from './KraftBagPreview.astro';
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.5rem 0.65rem 1.25rem;
+    gap: 2px;
+    padding: 4px 6px 6px 14px;
     text-align: center;
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: 0.64rem;
     font-weight: 700;
     line-height: 1.15;
   }
 
-  #mix-builder-module .gm-doypack-window-empty[hidden] {
-    display: none;
-  }
-
-  /* Calcomanía (`imgCalcomania`) en esquina superior izquierda del Doypack */
   #mix-builder-module .gm-doypack-sticker-slot {
     position: absolute;
     z-index: 3;
@@ -749,8 +691,8 @@ import KraftBagPreview from './KraftBagPreview.astro';
     aspect-ratio: 1 / 1;
     border-radius: 999px;
     background-color: var(--bg-surface);
-    border: 2.5px solid #FFFFFF;
-    box-shadow: 0 4px 10px rgba(17, 24, 39, 0.2);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 4px 10px rgba(28, 22, 36, 0.18);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -762,29 +704,20 @@ import KraftBagPreview from './KraftBagPreview.astro';
     width: 100%;
     height: 100%;
     object-fit: contain;
-    padding: 4px;
+    padding: 3px;
     display: block;
   }
 
-  #mix-builder-module .gm-doypack-sticker-img[hidden] {
-    display: none;
-  }
-
   #mix-builder-module .gm-doypack-sticker-placeholder {
-    font-size: 0.68rem;
+    font-size: 0.6rem;
     font-weight: 700;
-    color: var(--brand-pink);
-    text-transform: uppercase;
-  }
-
-  #mix-builder-module .gm-doypack-sticker-placeholder[hidden] {
-    display: none;
+    color: var(--brand-pink-dark);
   }
 
   #mix-builder-module .gm-doypack-info {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: 0.5rem;
     align-items: flex-start;
   }
 
@@ -795,144 +728,231 @@ import KraftBagPreview from './KraftBagPreview.astro';
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  #mix-builder-module .gm-doypack-flavor-name {
-    margin: 0.15rem 0 0;
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: 1.4rem;
-    line-height: 1.2;
-    color: var(--text-main);
-  }
-
-  #mix-builder-module .gm-doypack-hint {
-    margin: 0;
-    font-size: 0.92rem;
-    color: var(--text-muted);
-    max-width: 48ch;
-  }
-
-  /* --- BOLSA KRAFT (500g a 3kg) --- */
-  #mix-builder-module .gm-kraft-stage {
-    display: flex;
-    justify-content: center;
-  }
-
-  #mix-builder-module .gm-kraft-svg {
-    width: 190px;
-    height: auto;
-    display: block;
-  }
-
-  #mix-builder-module .gm-kraft-details {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    width: 100%;
-  }
-
-  #mix-builder-module .gm-kraft-badges {
-    display: flex;
-    flex-wrap: wrap;
     gap: 0.4rem;
   }
 
   #mix-builder-module .gm-mb-pill {
     display: inline-flex;
     align-items: center;
-    padding: 0.25rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.74rem;
     font-weight: 700;
   }
 
   #mix-builder-module .gm-mb-pill--pink {
-    background-color: color-mix(in srgb, var(--brand-pink) 14%, var(--bg-surface));
-    color: var(--brand-pink);
+    background-color: var(--brand-pink-soft);
+    color: var(--brand-pink-dark);
   }
 
   #mix-builder-module .gm-mb-pill--kraft {
-    background-color: var(--candy-peach-bg, #FFEDD5);
-    color: var(--candy-peach-text, #9A3412);
+    background-color: var(--kraft-bag-soft);
+    color: var(--kraft-bag-text);
   }
 
   #mix-builder-module .gm-mb-pill--profile {
-    background-color: var(--candy-mint-bg, #D1FAE5);
-    color: var(--candy-mint-text, #065F46);
-  }
-
-  #mix-builder-module .gm-mb-pill--profile[data-profile='pending'] {
-    background-color: color-mix(in srgb, var(--state-warn) 14%, var(--bg-surface));
-    color: var(--state-warn);
+    background-color: var(--brand-sky-soft);
+    color: var(--brand-sky-dark);
   }
 
   #mix-builder-module .gm-mb-price-tag {
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: 1.35rem;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
     color: var(--text-main);
   }
 
-  /* Barra de progreso Kraft */
+  #mix-builder-module .gm-doypack-flavor-name {
+    font-size: 1.05rem;
+    color: var(--text-main);
+  }
+
+  #mix-builder-module .gm-doypack-hint {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.42;
+  }
+
+  /* Lista de bolsitas 80 g acumuladas */
+  #mix-builder-module .gm-doypack-quick-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 170px;
+    overflow-y: auto;
+  }
+
+  #mix-builder-module .gm-doypack-quick-list[hidden] {
+    display: none;
+  }
+
+  #mix-builder-module .gm-doypack-quick-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  #mix-builder-module .gm-doypack-quick-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  #mix-builder-module .gm-doypack-quick-qty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-dark);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  #mix-builder-module .gm-doypack-quick-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #mix-builder-module .gm-doypack-quick-remove {
+    min-width: 28px;
+    min-height: 28px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-canvas);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  #mix-builder-module .gm-doypack-quick-remove:hover {
+    background-color: var(--state-error-bg);
+    color: var(--state-error);
+  }
+
+  /* Kraft Bag Preview */
+  #mix-builder-module .gm-kraft-stage {
+    display: flex;
+    justify-content: center;
+  }
+
+  #mix-builder-module .gm-kraft-svg {
+    width: 132px;
+    height: auto;
+  }
+
+  #mix-builder-module .gm-kraft-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  #mix-builder-module .gm-kraft-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
   #mix-builder-module .gm-kraft-progress {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.4rem;
   }
 
   #mix-builder-module .gm-kraft-progress-header {
     display: flex;
-    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.4rem;
-    font-size: 0.86rem;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.8rem;
   }
 
   #mix-builder-module .gm-kraft-progress-header span {
     color: var(--text-muted);
+    font-size: 0.75rem;
     font-weight: 600;
   }
 
   #mix-builder-module .gm-kraft-progress-track {
     width: 100%;
-    height: 10px;
-    border-radius: 999px;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.1));
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-soft);
     overflow: hidden;
   }
 
   #mix-builder-module .gm-kraft-progress-fill {
     height: 100%;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: linear-gradient(90deg, var(--brand-pink) 0%, var(--brand-sky) 100%);
-    transition: width 0.25s ease;
+    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* Chips removibles */
+  #mix-builder-module .gm-kraft-progress-fill.is-complete {
+    background: var(--state-success);
+  }
+
+  /* Botón "Sorpréndeme" */
+  #mix-builder-module .gm-mb-surprise-btn {
+    margin-top: 4px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px dashed var(--brand-sky-dark);
+    background-color: var(--brand-sky-soft);
+    color: var(--brand-sky-dark);
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  #mix-builder-module .gm-mb-surprise-btn:hover {
+    background-color: var(--brand-sky-dark);
+    color: #FFFFFF;
+    border-style: solid;
+    transform: translateY(-1px);
+  }
+
+  /* Chips removibles de sabores en Mix Grande */
   #mix-builder-module .gm-kraft-chips-wrap {
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
-    align-items: flex-start;
+    gap: 0.5rem;
   }
 
   #mix-builder-module .gm-kraft-chips-empty {
-    width: 100%;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius-md, 0.75rem);
-    background-color: var(--bg-surface);
-    border: 1px dashed var(--border-subtle, rgba(17, 24, 39, 0.22));
-    font-size: 0.88rem;
+    font-size: 0.8rem;
     color: var(--text-muted);
+    line-height: 1.45;
   }
 
-  #mix-builder-module .gm-kraft-chips-empty p {
-    margin: 0;
-  }
-
-  #mix-builder-module .gm-kraft-chips-empty[hidden] {
+  #mix-builder-module .gm-kraft-chips-empty[hidden],
+  #mix-builder-module .gm-kraft-chips-list[hidden],
+  #mix-builder-module .gm-mb-ghost-btn[hidden] {
     display: none;
   }
 
@@ -940,36 +960,33 @@ import KraftBagPreview from './KraftBagPreview.astro';
     list-style: none;
     margin: 0;
     padding: 0;
-    width: 100%;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  #mix-builder-module .gm-kraft-chips-list[hidden] {
-    display: none;
+    gap: 6px;
+    max-height: 168px;
+    overflow-y: auto;
   }
 
   #mix-builder-module .gm-kraft-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.35rem 0.45rem;
-    border-radius: 999px;
+    gap: 6px;
+    padding: 4px 6px 4px 4px;
+    border-radius: var(--radius-pill);
     background-color: var(--bg-surface);
-    border: 1.5px solid var(--border-subtle, rgba(17, 24, 39, 0.14));
-    box-shadow: 0 2px 6px rgba(17, 24, 39, 0.04);
+    border: 1px solid var(--border-color);
+    max-width: 100%;
   }
 
   #mix-builder-module .gm-kraft-chip--warn {
     border-color: var(--state-error);
-    background-color: color-mix(in srgb, var(--state-error) 8%, var(--bg-surface));
+    background-color: var(--state-error-bg);
   }
 
   #mix-builder-module .gm-kraft-chip-img {
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
     object-fit: contain;
     background-color: var(--bg-canvas);
     flex-shrink: 0;
@@ -977,83 +994,76 @@ import KraftBagPreview from './KraftBagPreview.astro';
 
   #mix-builder-module .gm-kraft-chip-text {
     display: flex;
-    flex-direction: column;
-    line-height: 1.15;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
   }
 
   #mix-builder-module .gm-kraft-chip-name {
-    font-size: 0.82rem;
+    font-size: 0.76rem;
     font-weight: 700;
     color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 135px;
   }
 
   #mix-builder-module .gm-kraft-chip-grams {
-    font-size: 0.72rem;
-    font-weight: 600;
+    font-size: 0.7rem;
+    font-weight: 700;
     color: var(--text-muted);
-  }
-
-  #mix-builder-module .gm-kraft-chip--warn .gm-kraft-chip-grams {
-    color: var(--state-error);
+    font-variant-numeric: tabular-nums;
   }
 
   #mix-builder-module .gm-kraft-chip-remove {
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
+    min-width: 26px;
+    min-height: 26px;
     border: none;
+    border-radius: 50%;
     background-color: var(--bg-canvas);
-    color: var(--text-main);
+    color: var(--text-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
   #mix-builder-module .gm-kraft-chip-remove:hover {
-    background-color: var(--state-error);
-    color: var(--text-on-brand);
+    background-color: var(--state-error-bg);
+    color: var(--state-error);
   }
 
-  /* Botón secundario fantasma (Quitar / Vaciar) */
   #mix-builder-module .gm-mb-ghost-btn {
-    min-height: 40px;
-    padding: 0.4rem 0.85rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.18));
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-color);
     background-color: var(--bg-surface);
     color: var(--text-muted);
-    font-family: inherit;
-    font-size: 0.84rem;
+    font-size: 0.78rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    cursor: pointer;
-  }
-
-  #mix-builder-module .gm-mb-ghost-btn[hidden] {
-    display: none;
+    gap: 5px;
+    width: fit-content;
   }
 
   #mix-builder-module .gm-mb-ghost-btn:hover {
-    color: var(--state-error);
     border-color: var(--state-error);
+    color: var(--state-error);
   }
 
-  /* Acciones finales de la tarjeta */
+  /* Pie de acciones del panel */
   #mix-builder-module .gm-mb-footer-actions {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    border-top: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.1));
-    padding-top: 1rem;
+    gap: 0.55rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--border-color);
   }
 
   #mix-builder-module .gm-mb-submit-hint {
-    margin: 0;
-    font-size: 0.88rem;
+    font-size: 0.8rem;
     font-weight: 600;
     color: var(--text-muted);
   }
@@ -1062,283 +1072,216 @@ import KraftBagPreview from './KraftBagPreview.astro';
     color: var(--state-error);
   }
 
+  #mix-builder-module .gm-mb-submit-hint[data-state='ready'],
   #mix-builder-module .gm-mb-submit-hint[data-state='success'] {
     color: var(--state-success);
-  }
-
-  #mix-builder-module .gm-mb-submit-hint[data-state='ready'] {
-    color: var(--text-main);
   }
 
   #mix-builder-module .gm-mb-cta-row {
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
-  }
-
-  @media (min-width: 640px) {
-    #mix-builder-module .gm-mb-cta-row {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
-  }
-
-  #mix-builder-module .gm-mb-secondary-link {
-    position: relative;
-    overflow: hidden;
-    min-height: 54px;
-    padding: 0.85rem 1.75rem;
-    border-radius: var(--radius-pill, 9999px);
-    border: none;
-    background: linear-gradient(135deg, var(--brand-pink) 0%, #FF6B8E 56%, var(--brand-sky) 100%);
-    color: #FFFFFF;
-    text-decoration: none;
-    font-family: var(--font-display, 'Fredoka', sans-serif);
-    font-weight: 700;
-    font-size: 1.05rem;
-    letter-spacing: 0.01em;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    box-shadow:
-      0 10px 24px color-mix(in srgb, var(--brand-pink) 30%, transparent),
-      inset 0 2px 0 rgba(255, 255, 255, 0.36);
-    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease, filter 180ms ease;
-  }
-
-  #mix-builder-module .gm-mb-secondary-link::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.32) 50%, transparent 75%);
-    transform: translateX(-120%);
-    transition: transform 520ms ease;
-    pointer-events: none;
-  }
-
-  #mix-builder-module .gm-mb-secondary-link[hidden] {
-    display: none;
-  }
-
-  #mix-builder-module .gm-mb-secondary-link:hover {
-    transform: translateY(-3px) scale(1.02);
-    filter: brightness(1.04);
-    box-shadow:
-      0 14px 28px color-mix(in srgb, var(--brand-pink) 36%, transparent),
-      inset 0 2px 0 rgba(255, 255, 255, 0.45);
-  }
-
-  #mix-builder-module .gm-mb-secondary-link:hover::after {
-    transform: translateX(120%);
-  }
-
-  #mix-builder-module .gm-mb-secondary-link:active {
-    transform: scale(0.97);
-  }
-
-  #mix-builder-module .gm-mb-secondary-link svg {
-    animation: gm-mb-arrow-bob 1.7s ease-in-out infinite;
-  }
-
-  @keyframes gm-mb-arrow-bob {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(4px);
-    }
+    gap: 0.5rem;
   }
 
   #mix-builder-module .gm-mb-submit-btn {
-    min-height: 48px;
-    padding: 0.75rem 1.45rem;
-    border-radius: var(--radius-md, 0.75rem);
+    width: 100%;
+    min-height: 50px;
+    padding: 0.7rem 1rem;
+    border-radius: var(--radius-pill);
     border: none;
     background-color: var(--cta-primary);
-    color: var(--text-on-brand);
-    font-family: inherit;
+    color: var(--cta-primary-text);
+    font-family: var(--font-display);
+    font-size: 1rem;
     font-weight: 700;
-    font-size: 0.96rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    cursor: pointer;
-    transition: background-color 0.18s ease, transform 0.12s ease;
+    gap: 8px;
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
   }
 
   #mix-builder-module .gm-mb-submit-btn:hover:not(:disabled) {
-    background-color: var(--brand-sky);
+    background-color: var(--cta-primary-hover);
+    transform: translateY(-1px);
   }
 
   #mix-builder-module .gm-mb-submit-btn:disabled {
-    background-color: var(--bg-canvas);
-    color: var(--text-muted);
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.14));
+    opacity: 0.48;
     cursor: not-allowed;
   }
 
-  #mix-builder-module .gm-mb-submit--confirmed {
-    background-color: var(--state-success) !important;
-    color: var(--text-on-brand) !important;
+  #mix-builder-module .gm-mb-submit-btn.gm-mb-submit--confirmed {
+    background-color: var(--state-success);
   }
 
-  /* ==========================================================================
-   * BARRA FIJA INFERIOR EN MÓVIL (< 1024px)
-   * Siempre visible en la zona del pulgar mientras elige sabores en el catálogo.
-   * ========================================================================== */
-  #mix-builder-module .gm-mb-mobile-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 45;
-    background-color: var(--bg-surface);
-    border-top: 2px solid var(--brand-pink);
-    box-shadow: 0 -6px 20px rgba(17, 24, 39, 0.12);
-    padding: 0.65rem 0.9rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
-    display: flex;
+  #mix-builder-module .gm-mb-mobile-jump {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  #mix-builder-module .gm-mb-mobile-summary {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    text-decoration: none;
-    color: var(--text-main);
-    min-width: 0;
-    flex: 1;
-  }
-
-  #mix-builder-module .gm-mb-mobile-title {
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: 0.96rem;
-    line-height: 1.15;
-    color: var(--text-main);
-  }
-
-  #mix-builder-module .gm-mb-mobile-progress {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  #mix-builder-module .gm-mb-mobile-cta {
-    min-height: 44px;
-    padding: 0.55rem 1rem;
-    border-radius: var(--radius-md, 0.75rem);
-    border: none;
-    background-color: var(--cta-primary);
-    color: var(--text-on-brand);
-    font-family: inherit;
+    justify-content: center;
+    min-height: 40px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-soft);
+    color: var(--brand-pink-dark);
+    font-size: 0.84rem;
     font-weight: 700;
-    font-size: 0.88rem;
-    white-space: nowrap;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background-color 0.18s ease;
   }
 
-  #mix-builder-module .gm-mb-mobile-cta:hover:not(:disabled) {
-    background-color: var(--brand-sky);
-  }
-
-  #mix-builder-module .gm-mb-mobile-cta:disabled {
-    background-color: var(--bg-canvas);
-    color: var(--text-muted);
-    border: 1px solid var(--border-subtle, rgba(17, 24, 39, 0.14));
-    cursor: not-allowed;
-  }
-
-  /* En pantallas grandes ocultamos la barra fija inferior móvil */
-  @media (min-width: 1024px) {
-    #mix-builder-module .gm-mb-mobile-bar {
+  @media (min-width: 1080px) {
+    #mix-builder-module .gm-mb-mobile-jump {
       display: none;
     }
   }
 
-  /* Espacio inferior en el body en móvil para que la barra fija no tape el footer */
-  @media (max-width: 1023px) {
-    body {
-      padding-bottom: 76px;
+  /* ==========================================================================
+   * BARRA INFERIOR EXPANSIBLE EN MÓVIL (OCULTA EN >= 1080px)
+   * ========================================================================== */
+  #mix-builder-module .gm-mb-mobile-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-floating-bar, 50);
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (min-width: 1080px) {
+    #mix-builder-module .gm-mb-mobile-dock {
+      display: none;
     }
   }
 
-  /* Animaciones táctiles del armador (barra lista, chips pop-in y pulso CTA) */
-  #mix-builder-module .gm-kraft-progress-fill.is-complete {
-    position: relative;
+  #mix-builder-module .gm-mb-mobile-sheet {
+    background-color: var(--bg-surface);
+    border-top: 2px solid var(--brand-pink);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -12px 32px rgba(28, 22, 36, 0.16);
+    padding: 0.9rem 1rem;
+    max-height: 45dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet[hidden] {
+    display: none;
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+  }
+
+  #mix-builder-module .gm-mb-sheet-close {
+    min-height: 34px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet-empty {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  #mix-builder-module .gm-mb-mobile-sheet-empty[hidden] {
+    display: none;
+  }
+
+  #mix-builder-module .gm-mb-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.65rem 0.9rem;
+    background-color: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-color);
+    box-shadow: 0 -6px 22px rgba(28, 22, 36, 0.10);
+  }
+
+  #mix-builder-module .gm-mb-mobile-summary {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 2px 4px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  #mix-builder-module .gm-mb-mobile-summary-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #mix-builder-module .gm-mb-mobile-chevron {
+    transition: transform var(--transition-fast);
+    color: var(--brand-pink-dark);
+  }
+
+  #mix-builder-module .gm-mb-mobile-summary[aria-expanded='true'] .gm-mb-mobile-chevron {
+    transform: rotate(180deg);
+  }
+
+  #mix-builder-module .gm-mb-mobile-title {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    color: var(--text-main);
+  }
+
+  #mix-builder-module .gm-mb-mobile-progress {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  #mix-builder-module .gm-kraft-progress-fill.is-complete::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-    animation: gm-bar-shimmer 1.4s ease-in-out 2;
+  #mix-builder-module .gm-mb-mobile-cta {
+    min-height: 46px;
+    padding: 0.5rem 1.05rem;
+    border-radius: var(--radius-pill);
+    border: none;
+    background-color: var(--cta-primary);
+    color: var(--cta-primary-text);
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
-  @keyframes gm-bar-shimmer {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
+  #mix-builder-module .gm-mb-mobile-cta:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
-  #mix-builder-module .gm-kraft-chip {
-    animation: gm-chip-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  }
-
-  @keyframes gm-chip-pop {
-    0% {
-      opacity: 0;
-      transform: scale(0.84) translateY(4px);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-    }
-  }
-
-  #mix-builder-module .gm-mb-submit-btn:active:not(:disabled),
-  #mix-builder-module .gm-mb-tier-btn:active,
-  #mix-builder-module .gm-mb-profile-btn:active,
-  #mix-builder-module .gm-mb-mobile-cta:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  #mix-builder-module .gm-mb-submit-btn.is-ready-pulse,
-  #mix-builder-module .gm-mb-mobile-cta.is-ready-pulse {
-    animation: gm-cta-ready-pulse 950ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  @keyframes gm-cta-ready-pulse {
-    0% {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-pink) 45%, transparent);
-      transform: scale(1);
-    }
-    40% {
-      box-shadow: 0 0 0 12px color-mix(in srgb, var(--brand-pink) 0%, transparent);
-      transform: scale(1.03);
-    }
-    100% {
-      box-shadow: 0 0 0 0 transparent;
-      transform: scale(1);
-    }
-  }
-
-  #mix-builder-module .gm-mb-mobile-bar.is-ready {
-    border-top-color: var(--brand-sky);
-    box-shadow: 0 -8px 24px color-mix(in srgb, var(--brand-sky) 18%, rgba(17, 24, 39, 0.1));
+  #mix-builder-module .gm-mb-mobile-bar.is-ready .gm-mb-mobile-cta {
+    background-color: var(--brand-pink-dark);
   }
 </style>

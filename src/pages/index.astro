@@ -2,17 +2,18 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Página principal de GoManía SpA. Actúa únicamente como ensamblador visual
- * (Composition Root) donde se montarán los módulos independientes uno por uno.
+ * Página principal de GoManía SpA (Composition Root). Ensambla los módulos
+ * independientes y unifica `#armador-mix` y `#catalogo` dentro de una mesa de
+ * trabajo responsiva (`sticky` en escritorio, apilada + barra expansible en
+ * móvil) para armar bolsas mientras se exploran los sabores en vivo.
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - Al completar cada paso modular (Pasos 3 al 7), importa aquí el componente
- *   `.astro` de ese módulo y colócalo dentro de su contenedor correspondiente.
+ * - Orden de secciones principales o anchos del layout de compra en `<style>`.
  * - Nunca escribas lógica de negocio aquí; toda lógica vive en `src/features/`.
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Usa `src/layouts/BaseLayout.astro`.
- * - Montará: `landing-shell`, `mix-builder`, `catalogo`, `carrito` y
+ * - Monta: `landing-shell`, `mix-builder`, `catalogo`, `carrito` y
  *   `checkout-whatsapp`.
  * ============================================================================
  */
@@ -29,68 +30,128 @@ import CheckoutModal from '../features/checkout-whatsapp/ui/CheckoutModal.astro'
 ---
 
 <BaseLayout>
-  <!-- ========================================================================
-       SLOT 1: HEADER (Módulo `landing-shell` — Paso 3)
-       ======================================================================== -->
+  <!-- SLOT 1: HEADER -->
   <div id="slot-header" class="gm-module-slot" data-module="landing-shell:header">
     <Header />
   </div>
 
   <main id="contenido-principal">
-    <!-- ======================================================================
-         SLOT 2: HERO / PORTADA (Módulo `landing-shell` — Paso 3)
-         ====================================================================== -->
+    <!-- SLOT 2: HERO / PORTADA -->
     <section id="inicio" class="gm-module-slot" data-module="landing-shell:hero">
       <Hero />
     </section>
 
-    <!-- ======================================================================
-         SLOT 3: ARMADOR DE BOLSAS 80g–3kg (Módulo `mix-builder` — Paso 5)
-         ====================================================================== -->
-    <section id="armador-mix" class="gm-module-slot" data-module="mix-builder">
-      <MixBuilderSection />
-    </section>
+    <!-- SLOTS 3 Y 4 UNIFICADOS: MESA DE ARMADO STICKY + CATÁLOGO EN VIVO -->
+    <div class="gm-shop-workbench">
+      <div class="gm-container gm-shop-workbench__head" data-reveal>
+        <h2 class="gm-shop-workbench__title">Haz tu pedido a tu pinta</h2>
+        <p class="gm-shop-workbench__lead">
+          Suma varias bolsitas individuales de <strong>80 g ($1.000)</strong> de una sola vez
+          o cambia a <strong>Mix Grande</strong> para combinar hasta 15 sabores en una misma bolsa.
+        </p>
+      </div>
 
-    <!-- ======================================================================
-         SLOT 4: CATÁLOGO Y FILTROS (Módulo `catalogo` — Paso 4)
-         ====================================================================== -->
-    <section id="catalogo" class="gm-module-slot" data-module="catalogo">
-      <CatalogoSection />
-    </section>
+      <div class="gm-container gm-shop-workbench__grid">
+        <section
+          id="armador-mix"
+          class="gm-module-slot gm-shop-workbench__builder"
+          data-module="mix-builder"
+        >
+          <MixBuilderSection />
+        </section>
 
-    <!-- ======================================================================
-         SLOT 5: QUIÉNES SOMOS — HISTORIA USM (Módulo `landing-shell` — Paso 3)
-         ====================================================================== -->
+        <section
+          id="catalogo"
+          class="gm-module-slot gm-shop-workbench__catalog"
+          data-module="catalogo"
+        >
+          <CatalogoSection />
+        </section>
+      </div>
+    </div>
+
+    <!-- SLOT 5: QUIÉNES SOMOS — HISTORIA USM -->
     <section id="quienes-somos" class="gm-module-slot" data-module="landing-shell:quienes-somos">
       <QuienesSomos />
     </section>
 
-    <!-- ======================================================================
-         SLOT 6: CONTACTO (Módulo `landing-shell` — Paso 3)
-         ====================================================================== -->
+    <!-- SLOT 6: CONTACTO -->
     <section id="contacto" class="gm-module-slot" data-module="landing-shell:contacto">
       <Contacto />
     </section>
   </main>
 
-  <!-- ========================================================================
-       SLOT 7: FOOTER (Módulo `landing-shell` — Paso 3)
-       ======================================================================== -->
+  <!-- SLOT 7: FOOTER + WHATSAPP FLOTANTE -->
   <div id="slot-footer" class="gm-module-slot" data-module="landing-shell:footer">
     <Footer />
   </div>
 
-  <!-- ========================================================================
-       SLOT 8: CARRITO DRAWER DESLIZABLE (Módulo `carrito` — Paso 6)
-       ======================================================================== -->
+  <!-- SLOT 8: CARRITO DRAWER DESLIZABLE -->
   <div id="slot-carrito" class="gm-module-slot" data-module="carrito">
     <CarritoDrawer />
   </div>
 
-  <!-- ========================================================================
-       SLOT 9: MODAL CHECKOUT WHATSAPP (Módulo `checkout-whatsapp` — Paso 7)
-       ======================================================================== -->
+  <!-- SLOT 9: MODAL CHECKOUT WHATSAPP -->
   <div id="slot-checkout" class="gm-module-slot" data-module="checkout-whatsapp">
     <CheckoutModal />
   </div>
 </BaseLayout>
+
+<style>
+  .gm-shop-workbench {
+    background-color: var(--bg-canvas);
+    padding-top: var(--space-10);
+    padding-bottom: var(--space-16);
+  }
+
+  .gm-shop-workbench__head {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+  }
+
+  .gm-shop-workbench__title {
+    font-size: var(--text-3xl);
+    color: var(--text-main);
+  }
+
+  .gm-shop-workbench__lead {
+    color: var(--text-muted);
+    font-size: var(--text-base);
+    max-width: 62ch;
+  }
+
+  .gm-shop-workbench__lead strong {
+    color: var(--text-main);
+  }
+
+  .gm-shop-workbench__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .gm-shop-workbench__builder,
+  .gm-shop-workbench__catalog {
+    min-width: 0;
+  }
+
+  /* En escritorio (>= 1080px): el armador queda sticky junto al catálogo */
+  @media (min-width: 1080px) {
+    .gm-shop-workbench {
+      padding-top: var(--space-12);
+    }
+
+    .gm-shop-workbench__grid {
+      grid-template-columns: 392px minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .gm-shop-workbench__builder {
+      position: sticky;
+      top: calc(var(--gm-header-height, 70px) + 16px);
+      z-index: var(--z-sticky, 20);
+    }
+  }
+</style>

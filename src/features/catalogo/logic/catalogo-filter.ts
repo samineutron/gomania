@@ -206,16 +206,17 @@ export function getRequiredGramsForMix(
 }
 
 /**
- * Formatea una etiqueta clara y humana para el stock en gramos del sabor.
+ * Formatea una etiqueta clara y natural para el cliente final (sin exponer
+ * gramajes operativos internos como "2.600 g disponibles").
  */
 export function formatStockLabel(stockGramos: number): string {
   if (stockGramos < MIN_BAG_GRAMS) {
     return 'Agotado';
   }
   if (stockGramos < LOW_STOCK_THRESHOLD_GRAMS) {
-    return `Últimos ${stockGramos} g`;
+    return '¡Últimas unidades!';
   }
-  return `${stockGramos.toLocaleString('es-CL')} g disponibles`;
+  return 'Disponible';
 }
 
 /**
@@ -235,12 +236,12 @@ export function evaluateProductAvailability(
     product.stockGramos >= MIN_BAG_GRAMS &&
     product.stockGramos < LOW_STOCK_THRESHOLD_GRAMS;
 
-  // 1. Si ya está seleccionado en el mix actual, lo mostramos marcado (máx. 1 vez)
+  // 1. Si ya está seleccionado en el mix actual, permitimos quitarlo directo desde la card
   if (mixContext && mixContext.selectedIds.includes(product.id)) {
     return {
       status: 'seleccionado',
-      canSelect: false,
-      buttonLabel: 'Ya en tu mix',
+      canSelect: true,
+      buttonLabel: 'En tu mix · Quitar',
       reasonBadge: 'Elegido',
       stockText,
       isLowStock,
@@ -277,8 +278,8 @@ export function evaluateProductAvailability(
       return {
         status: 'stock-insuficiente',
         canSelect: false,
-        buttonLabel: 'Stock insuficiente',
-        reasonBadge: `Stock insuficiente para este tramo (${requiredGrams} g)`,
+        buttonLabel: 'Poco stock para este tamaño',
+        reasonBadge: 'Stock justo para bolsas más pequeñas',
         stockText,
         isLowStock: true,
       };
