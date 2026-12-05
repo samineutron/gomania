@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 128" fill="none" role="img" aria-label="GoManía — Más de 100 sabores">
+  <!--
+    Logotipo horizontal oficial a color de GoManía con acabado sticker troquelado blanco.
+    Fiel al manual/PDF págs. 18–20: alternancia Celeste (#00AEEF) y Rosado (#F95377),
+    contornos blancos gruesos, contrapuntos en forma de gomita y tilde de gomita en la Í.
+  -->
+  <defs>
+    <!-- Contorno blanco troquelado tipo sticker -->
+    <filter id="gmStickerStroke" x="-8%" y="-12%" width="116%" height="128%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="5.5" result="expanded"/>
+      <feFlood flood-color="#FFFFFF" result="white"/>
+      <feComposite in="white" in2="expanded" operator="in" result="outline"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#1C1624" flood-opacity="0.16" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="outline"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#gmStickerStroke)">
+    <!-- G (Celeste) -->
+    <path d="M74 28 C55 21 25 25 18 46 C12 65 17 91 34 99 C48 106 67 101 79 92 L78 58 L49 62 L51 77 C45 78 42 72 42 63 C42 52 47 47 61 48 L74 50 Z" fill="#00AEEF"/>
+
+    <!-- O (Rosado + contrapunto gomita blanca) -->
+    <path d="M114 37 C134 36 142 48 142 67 C142 86 134 96 113 96 C92 96 84 86 84 67 C84 48 92 38 114 37 Z" fill="#F95377"/>
+    <path d="M113 61 C120 55 129 63 125 71 C121 78 115 79 113 79 C110 79 104 78 100 71 C96 63 105 55 113 61 Z" fill="#FFFFFF"/>
+
+    <!-- M (Celeste) -->
+    <path d="M150 28 Q170 25 190 29 L198 56 L207 28 Q226 28 242 36 L241 96 L214 95 L213 65 L197 84 L182 65 L181 95 L150 95 Z" fill="#00AEEF"/>
+
+    <!-- A izquierda (Rosado + contrapunto gomita blanca) -->
+    <path d="M261 31 Q278 27 295 33 L309 95 L283 95 L282 85 L273 86 L272 96 L247 97 Z" fill="#F95377"/>
+    <path d="M278 58 C285 52 293 60 289 67 C286 73 280 74 278 74 C275 74 269 73 266 67 C262 60 270 52 278 58 Z" fill="#FFFFFF"/>
+
+    <!-- N (Celeste) -->
+    <path d="M316 32 Q328 29 340 32 L349 59 L351 33 Q364 31 376 35 L374 96 L349 95 L340 72 L338 94 L315 94 Z" fill="#00AEEF"/>
+
+    <!-- Í (Celeste + gomita brillante como tilde) -->
+    <path d="M385 45 Q397 43 409 45 L409 95 L386 95 Z" fill="#00AEEF"/>
+    <path d="M401 11 C412 8 418 19 412 30 C406 40 392 43 386 38 C381 34 383 27 390 25 C396 23 397 19 398 15 C399 13 400 11.5 401 11 Z" fill="#00AEEF"/>
+    <path d="M408 18 C410 23 408 29 402 33" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- A derecha (Rosado + gomita blanca) -->
+    <path d="M424 30 Q438 28 450 32 L456 94 L437 96 L435 86 L429 87 L428 96 L414 96 Z" fill="#F95377"/>
+    <path d="M435 58 C441 53 448 60 445 66 C442 71 437 72 435 72 C433 72 428 71 425 66 C422 60 429 53 435 58 Z" fill="#FFFFFF"/>
+
+    <!-- Subtítulo: MÁS DE 100 SABORES -->
+    <text
+      x="348"
+      y="116"
+      text-anchor="middle"
+      font-family="Bricolage Grotesque, Fredoka, system-ui, sans-serif"
+      font-weight="800"
+      font-size="16"
+      letter-spacing="0.9"
+      fill="#00AEEF"
+    >MÁS DE 100 SABORES</text>
+  </g>
+</svg>

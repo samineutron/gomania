@@ -1,0 +1,83 @@
+---
+/**
+ * ============================================================================
+ * QUÉ HACE:
+ * Separador ondulado festoneado inspirado directamente en las franjas curvas
+ * tipo toldo de dulcería del empaque real de GoManía (`paquete-gomania.jpg`).
+ * Conecta visualmente secciones de color con zonas limpias sin líneas rígidas.
+ *
+ * QUÉ PUEDES EDITAR AQUÍ:
+ * - `topColor` y `bottomColor` aceptan cualquier variable CSS de `tokens.css`.
+ * - `flip` invierte la orientación del festón (hacia arriba o hacia abajo).
+ *
+ * CON QUÉ MÓDULO CONECTA:
+ * - Componente decorativo compartido en `src/shared/AwningDivider.astro`.
+ * - Usado por `Hero.astro`, `QuienesSomos.astro` y `Footer.astro`.
+ * ============================================================================
+ */
+interface Props {
+  topColor?: string;
+  bottomColor?: string;
+  flip?: boolean;
+  height?: number;
+}
+
+const {
+  topColor = 'var(--brand-pink)',
+  bottomColor = 'var(--bg-canvas)',
+  flip = false,
+  height = 28,
+} = Astro.props;
+
+const patternId = `gm-scallop-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<div
+  class:list={['gm-awning-divider', { 'gm-awning-divider--flip': flip }]}
+  style={`--gm-awning-top: ${topColor}; --gm-awning-bottom: ${bottomColor}; --gm-awning-h: ${height}px;`}
+  aria-hidden="true"
+>
+  <svg
+    class="gm-awning-divider__svg"
+    width="100%"
+    height={height}
+    preserveAspectRatio="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      <pattern
+        id={patternId}
+        width="56"
+        height={height}
+        patternUnits="userSpaceOnUse"
+      >
+        <path
+          d={`M0 0 H56 V${Math.round(height * 0.25)} A28 ${Math.round(height * 0.72)} 0 0 1 0 ${Math.round(height * 0.25)} Z`}
+          fill="var(--gm-awning-top)"
+        />
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="var(--gm-awning-bottom)" />
+    <rect width="100%" height="100%" fill={`url(#${patternId})`} />
+  </svg>
+</div>
+
+<style>
+  .gm-awning-divider {
+    width: 100%;
+    height: var(--gm-awning-h, 28px);
+    line-height: 0;
+    overflow: hidden;
+    background-color: var(--gm-awning-bottom);
+  }
+
+  .gm-awning-divider--flip .gm-awning-divider__svg {
+    transform: scaleY(-1);
+  }
+
+  .gm-awning-divider__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>

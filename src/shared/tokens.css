@@ -1,17 +1,20 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Define el sistema visual completo de GoManía SpA mediante Variables CSS
- * (Design Tokens) con 3 paletas intercambiables en una sola línea, más un
- * reset mobile-first accesible (WCAG AA/AAA).
+ * Define el sistema visual completo "Dulcería Pop-Táctil" de GoManía SpA
+ * mediante Variables CSS (Design Tokens) fieles a la paleta del PDF oficial
+ * (`#F95377` Rosado GoManía y `#00AEEF` Celeste GoManía), con 3 temas
+ * intercambiables en una sola línea, tipografía Opción A
+ * (`Bricolage Grotesque` + `Plus Jakarta Sans`) y superficies de navegador
+ * tematizadas (selección, foco, numerales tabulares y accesibilidad WCAG AA+).
  *
  * QUÉ PUEDES EDITAR AQUÍ:
  * - Los colores de cualquiera de los 3 temas:
- *   1) `impacto-rosado` (Activo por defecto — Propuesta 2)
- *   2) `candy-limpio`   (Alternativa fondo blanco — Propuesta 1)
- *   3) `pop-dual`       (Alternativa estilo sticker — Propuesta 3)
- * - Para cambiar el tema activo del sitio, edita `data-theme="..."` en
- *   `src/layouts/BaseLayout.astro` o en `src/shared/config.ts`.
+ *   1) `candy-limpio`   (Activo por defecto — Dulcería Pop-Táctil luminosa)
+ *   2) `impacto-rosado` (Alternativa — Header y Footer en rosado vibrante)
+ *   3) `pop-dual`       (Alternativa — Bloques duales rosado/celeste sticker)
+ * - Para cambiar el tema activo del sitio, edita `DEFAULT_THEME` en
+ *   `src/shared/config.ts` o `data-theme="..."` en `src/layouts/BaseLayout.astro`.
  * - Radios, sombras, tamaños de fuente y espaciados globales.
  *
  * CON QUÉ MÓDULO CONECTA:
@@ -25,8 +28,9 @@
  * 1. TOKENS ESTRUCTURALES COMPARTIDOS (Tipografía, Espaciado, Radios, Z-Index)
  * -------------------------------------------------------------------------- */
 :root {
-  /* Tipografías cargadas desde Google Fonts en BaseLayout.astro */
-  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+  /* Tipografías Opción A cargadas desde Google Fonts en BaseLayout.astro */
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-display);
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
   /* Escala tipográfica fluida mobile-first */
@@ -36,8 +40,8 @@
   --text-lg: 1.125rem;     /* 18px */
   --text-xl: 1.25rem;      /* 20px */
   --text-2xl: 1.5rem;      /* 24px */
-  --text-3xl: 2rem;        /* 32px */
-  --text-hero: clamp(2.1rem, 5vw, 3.6rem);
+  --text-3xl: clamp(1.85rem, 3.6vw, 2.55rem);
+  --text-hero: clamp(2.35rem, 5.4vw, 4.15rem);
 
   /* Espaciados base (múltiplos de 4px) */
   --space-1: 0.25rem;
@@ -47,43 +51,51 @@
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
+  --space-20: 5rem;
 
   /* Contenedor máximo de página */
   --container-max: 1200px;
   --container-pad: 1rem;
 
-  /* Bordes redondeados (estética juguetona "efecto gomita") */
+  /* Bordes redondeados (táctiles y consistentes por jerarquía) */
   --radius-sm: 0.5rem;
   --radius-md: 0.875rem;
   --radius-lg: 1.25rem;
   --radius-xl: 1.75rem;
+  --radius-2xl: 2.25rem;
   --radius-pill: 9999px;
 
-  /* Color papel kraft café para bolsas de 500 g a 3 kg */
-  --kraft-bag: #C89D70;
-  --kraft-bag-dark: #A67B4F;
-  --kraft-bag-text: #3B2614;
+  /* Color papel kraft café para bolsas de 500 g a 3 kg y perfil Salado */
+  --kraft-bag: #C8925A;
+  --kraft-bag-dark: #A06D3B;
+  --kraft-bag-soft: #FDF3E7;
+  --kraft-bag-text: #4A2B11;
 
-  /* Acentos dulces variados (manteniendo Rosado y Celeste como principales) */
-  --brand-sky-deep: #0B5E88;
-  --candy-lemon-bg: #FEF3C7;
-  --candy-lemon-text: #92400E;
-  --candy-mint-bg: #D1FAE5;
-  --candy-mint-text: #065F46;
-  --candy-lilac-bg: #EDE9FE;
-  --candy-lilac-text: #5B21B6;
-  --candy-peach-bg: #FFEDD5;
-  --candy-peach-text: #9A3412;
+  /* Acentos funcionales acotados (coherentes con el PDF — sin lilas/mentas aleatorios) */
+  --brand-sky-deep: #005880;
+  --candy-sour-bg: #C7F241;
+  --candy-sour-text: #1C2B05;
+
+  /* Alias retrocompatibles mapeados a la paleta depurada */
+  --candy-lemon-bg: var(--candy-sour-bg);
+  --candy-lemon-text: var(--candy-sour-text);
+  --candy-mint-bg: #E5F8FF;
+  --candy-mint-text: #005880;
+  --candy-lilac-bg: #FFE6ED;
+  --candy-lilac-text: #C2224B;
+  --candy-peach-bg: var(--kraft-bag-soft);
+  --candy-peach-text: var(--kraft-bag-text);
 
   /* Estados semánticos accesibles (WCAG AA+) */
   --state-success: #15803D;
   --state-success-bg: #DCFCE7;
-  --state-warn: #B45309;
+  --state-warn: #A15C07;
   --state-warn-bg: #FEF3C7;
   --state-error: #BE123C;
-  --state-error-bg: #FFE4E6;
+  --state-error-bg: #FFE4EA;
 
   /* Capas de apilamiento (z-index) */
   --z-base: 1;
@@ -93,122 +105,129 @@
   --z-drawer: 80;
   --z-modal: 100;
 
-  /* Transiciones suaves */
-  --transition-fast: 160ms ease;
-  --transition-base: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Transiciones suaves (curvas exponenciales ease-out) */
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Tamaño táctil mínimo accesible en móviles (zona del pulgar) */
   --touch-min: 44px;
 }
 
 /* --------------------------------------------------------------------------
- * 2. TEMA ACTIVO POR DEFECTO: `impacto-rosado` (Propuesta 2 — 60-30-10)
- * Hero, Header y Footer en rosado vibrante; cards blanco puro; CTA grafito.
+ * 2. TEMA PRINCIPAL POR DEFECTO: `candy-limpio` (Dulcería Pop-Táctil)
+ * Fiel al PDF (#F95377 + #00AEEF) con lienzo Azúcar Glass (#FFF9FB) y tinta
+ * Cacao Oscuro (#1C1624). Máximo protagonismo al empaque y a los dulces.
  * -------------------------------------------------------------------------- */
 :root,
-:root[data-theme="impacto-rosado"] {
-  --brand-pink: #F44870;
-  --brand-pink-dark: #D63059;
-  --brand-pink-soft: #FFE5EC;
-  --brand-sky: #28AAE1;
-  --brand-sky-dark: #1689BC;
-  --brand-sky-soft: #E6F7FE;
+:root[data-theme="candy-limpio"] {
+  --brand-pink: #F95377;
+  --brand-pink-dark: #C2224B;
+  --brand-pink-soft: #FFE6ED;
+  --brand-sky: #00AEEF;
+  --brand-sky-dark: #0073A3;
+  --brand-sky-soft: #E5F8FF;
 
-  --bg-canvas: #F4F8FB;
+  --bg-canvas: #FFF9FB;
   --bg-surface: #FFFFFF;
-  --bg-soft: #FFF2F5;
-  --bg-header: #F44870;
-  --bg-hero: #F44870;
-  --bg-footer: #F44870;
+  --bg-soft: #FFF0F5;
+  --bg-header: rgba(255, 250, 252, 0.92);
+  --bg-hero: #F95377;
+  --bg-footer: #1C1624;
 
-  --cta-primary: #111827;
-  --cta-primary-hover: #28AAE1;
+  --cta-primary: #1C1624;
+  --cta-primary-hover: #0073A3;
   --cta-primary-text: #FFFFFF;
 
-  --text-main: #111827;
-  --text-muted: #4B5563;
+  --text-main: #1C1624;
+  --text-muted: #5C5266;
+  --text-on-brand: #FFFFFF;
+  --text-on-header: #1C1624;
+
+  --border-color: #F2DCE4;
+  --border-subtle: var(--border-color);
+  --border-width: 1px;
+  --shadow-sm: 0 3px 12px rgba(28, 22, 36, 0.06);
+  --shadow-md: 0 10px 28px rgba(28, 22, 36, 0.10);
+  --shadow-lg: 0 20px 48px rgba(28, 22, 36, 0.16);
+  --shadow-sticker: 0 8px 22px rgba(28, 22, 36, 0.14);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. TEMA ALTERNATIVO 1: `impacto-rosado` (Header y Footer en Rosado GoManía)
+ * Bloques de alto impacto rosado con cards puras y CTAs cacao oscuro.
+ * -------------------------------------------------------------------------- */
+:root[data-theme="impacto-rosado"] {
+  --brand-pink: #F95377;
+  --brand-pink-dark: #C2224B;
+  --brand-pink-soft: #FFE6ED;
+  --brand-sky: #00AEEF;
+  --brand-sky-dark: #0073A3;
+  --brand-sky-soft: #E5F8FF;
+
+  --bg-canvas: #FFF9FB;
+  --bg-surface: #FFFFFF;
+  --bg-soft: #FFF0F5;
+  --bg-header: #F95377;
+  --bg-hero: #F95377;
+  --bg-footer: #F95377;
+
+  --cta-primary: #1C1624;
+  --cta-primary-hover: #0073A3;
+  --cta-primary-text: #FFFFFF;
+
+  --text-main: #1C1624;
+  --text-muted: #5C5266;
   --text-on-brand: #FFFFFF;
   --text-on-header: #FFFFFF;
 
-  --border-color: #E2E8F0;
+  --border-color: #EED5DF;
+  --border-subtle: var(--border-color);
   --border-width: 1px;
-  --shadow-sm: 0 2px 8px rgba(17, 24, 39, 0.06);
-  --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.10);
-  --shadow-lg: 0 16px 40px rgba(17, 24, 39, 0.16);
+  --shadow-sm: 0 3px 12px rgba(28, 22, 36, 0.06);
+  --shadow-md: 0 10px 28px rgba(28, 22, 36, 0.11);
+  --shadow-lg: 0 20px 48px rgba(28, 22, 36, 0.16);
+  --shadow-sticker: 0 8px 22px rgba(28, 22, 36, 0.16);
 }
 
 /* --------------------------------------------------------------------------
- * 3. TEMA ALTERNATIVO 1: `candy-limpio` (Propuesta 1 — Fondo blanco limpio)
- * Máxima luminosidad para destacar fotos PNG de gomitas y maníes.
- * -------------------------------------------------------------------------- */
-:root[data-theme="candy-limpio"] {
-  --brand-pink: #F64B73;
-  --brand-pink-dark: #D8315B;
-  --brand-pink-soft: #FFF2F5;
-  --brand-sky: #28AAE1;
-  --brand-sky-dark: #1689BC;
-  --brand-sky-soft: #E6F7FE;
-
-  --bg-canvas: #FFFFFF;
-  --bg-surface: #FFFFFF;
-  --bg-soft: #FFF2F5;
-  --bg-header: #FFFFFF;
-  --bg-hero: #F64B73;
-  --bg-footer: #18181B;
-
-  --cta-primary: #1689BC;
-  --cta-primary-hover: #F64B73;
-  --cta-primary-text: #FFFFFF;
-
-  --text-main: #18181B;
-  --text-muted: #52525B;
-  --text-on-brand: #FFFFFF;
-  --text-on-header: #18181B;
-
-  --border-color: #F1D7DF;
-  --border-width: 1px;
-  --shadow-sm: 0 2px 10px rgba(246, 75, 115, 0.08);
-  --shadow-md: 0 10px 26px rgba(24, 24, 27, 0.08);
-  --shadow-lg: 0 18px 42px rgba(24, 24, 27, 0.14);
-}
-
-/* --------------------------------------------------------------------------
- * 4. TEMA ALTERNATIVO 2: `pop-dual` (Propuesta 3 — Estilo sticker dual)
- * Bloques rosado pastel y celeste pastel con contornos definidos de 2px.
+ * 4. TEMA ALTERNATIVO 2: `pop-dual` (Estilo sticker dual rosado/celeste)
+ * Superficies suaves con bordes definidos y elevación suave (sin sombras duras).
  * -------------------------------------------------------------------------- */
 :root[data-theme="pop-dual"] {
-  --brand-pink: #F85B7C;
-  --brand-pink-dark: #E63963;
-  --brand-pink-soft: #FFE5EC;
-  --brand-sky: #28AAE1;
-  --brand-sky-dark: #1485B8;
-  --brand-sky-soft: #E6F7FE;
+  --brand-pink: #F95377;
+  --brand-pink-dark: #C2224B;
+  --brand-pink-soft: #FFE6ED;
+  --brand-sky: #00AEEF;
+  --brand-sky-dark: #0073A3;
+  --brand-sky-soft: #E5F8FF;
 
-  --bg-canvas: #FAFAFC;
+  --bg-canvas: #FFFBFD;
   --bg-surface: #FFFFFF;
-  --bg-soft: #FFE5EC;
-  --bg-header: #FFE5EC;
-  --bg-hero: #FFE5EC;
-  --bg-footer: #1F242D;
+  --bg-soft: #E5F8FF;
+  --bg-header: #FFE6ED;
+  --bg-hero: #F95377;
+  --bg-footer: #1C1624;
 
-  --cta-primary: #E63963;
-  --cta-primary-hover: #1F242D;
+  --cta-primary: #C2224B;
+  --cta-primary-hover: #0073A3;
   --cta-primary-text: #FFFFFF;
 
-  --text-main: #1F242D;
-  --text-muted: #4B5563;
-  --text-on-brand: #1F242D;
-  --text-on-header: #1F242D;
+  --text-main: #1C1624;
+  --text-muted: #52475D;
+  --text-on-brand: #FFFFFF;
+  --text-on-header: #1C1624;
 
-  --border-color: #1F242D;
+  --border-color: #F4B9C9;
+  --border-subtle: var(--border-color);
   --border-width: 2px;
-  --shadow-sm: 3px 3px 0 #1F242D;
-  --shadow-md: 5px 5px 0 #1F242D;
-  --shadow-lg: 8px 8px 0 #1F242D;
+  --shadow-sm: 0 4px 14px rgba(249, 83, 119, 0.10);
+  --shadow-md: 0 12px 28px rgba(28, 22, 36, 0.11);
+  --shadow-lg: 0 20px 44px rgba(28, 22, 36, 0.16);
+  --shadow-sticker: 0 10px 26px rgba(249, 83, 119, 0.18);
 }
 
 /* --------------------------------------------------------------------------
- * 5. RESET MODERNO MOBILE-FIRST Y ACCESIBILIDAD BASE
+ * 5. RESET MODERNO MOBILE-FIRST, SUPERFICIES DE NAVEGADOR Y ACCESIBILIDAD
  * -------------------------------------------------------------------------- */
 *,
 *::before,
@@ -219,6 +238,8 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  scrollbar-color: rgba(249, 83, 119, 0.45) var(--bg-canvas);
+  scrollbar-width: thin;
 }
 
 body {
@@ -226,11 +247,18 @@ body {
   min-height: 100dvh;
   font-family: var(--font-body);
   font-size: var(--text-base);
-  line-height: 1.55;
+  line-height: 1.58;
   color: var(--text-main);
   background-color: var(--bg-canvas);
+  caret-color: var(--brand-pink);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+}
+
+/* Selección de texto tematizada con la marca */
+::selection {
+  background-color: var(--brand-pink-soft);
+  color: var(--brand-pink-dark);
 }
 
 h1,
@@ -239,8 +267,10 @@ h3,
 h4 {
   margin: 0;
   font-family: var(--font-display);
-  line-height: 1.18;
-  letter-spacing: -0.01em;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 p {
@@ -271,11 +301,23 @@ button {
 a {
   color: inherit;
   text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+/* Numerales tabulares consistentes en precios CLP y pesos en gramos */
+.gm-tabular-nums,
+[data-mb-kraft-price],
+[data-cart-subtotal],
+.gm-mb-tier-price,
+.gm-mb-price-tag,
+.gm-cart-summary-total,
+.gm-cart-item-price {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Foco visible de alto contraste para navegación con teclado */
 :focus-visible {
-  outline: 3px solid var(--brand-sky);
+  outline: 3px solid var(--brand-sky-dark);
   outline-offset: 2px;
 }
 
@@ -300,7 +342,27 @@ a {
   border: 0;
 }
 
-/* Clase base para slots vacíos del esqueleto (desaparecen al montar módulos) */
+/* Skip link visible al enfocar con teclado */
+.sr-only:focus {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 9999;
+  width: auto;
+  height: auto;
+  padding: 10px 16px;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  border-radius: var(--radius-pill);
+  background-color: var(--cta-primary);
+  color: var(--cta-primary-text);
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+}
+
+/* Clase base para slots de módulos */
 .gm-module-slot {
   position: relative;
 }
@@ -310,10 +372,10 @@ a {
  * -------------------------------------------------------------------------- */
 html.gm-anim-ready [data-reveal] {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(16px);
   transition:
-    opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.gm-anim-ready [data-reveal].is-revealed {
@@ -323,7 +385,7 @@ html.gm-anim-ready [data-reveal].is-revealed {
 
 /* Rebote elástico suave (gomita / empaque / badge) */
 .gm-spring-pop {
-  animation: gm-spring-pop-kf 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: gm-spring-pop-kf 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes gm-spring-pop-kf {
@@ -352,7 +414,7 @@ html.gm-anim-ready [data-reveal].is-revealed {
 
 .gm-confetti-piece {
   position: fixed;
-  box-shadow: 0 2px 6px rgba(24, 24, 27, 0.14);
+  box-shadow: 0 2px 6px rgba(28, 22, 36, 0.14);
   will-change: transform, opacity;
 }
 
@@ -388,8 +450,8 @@ html.gm-anim-ready [data-reveal].is-revealed {
   background-color: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1.5px solid color-mix(in srgb, var(--brand-pink) 30%, #E2E8F0);
-  box-shadow: 0 14px 32px rgba(24, 24, 27, 0.14);
+  border: 1.5px solid color-mix(in srgb, var(--brand-pink) 35%, var(--border-color));
+  box-shadow: var(--shadow-md);
   color: var(--text-main);
   font-size: 0.88rem;
   font-weight: 700;
@@ -397,11 +459,11 @@ html.gm-anim-ready [data-reveal].is-revealed {
 }
 
 .gm-candy-toast--sky {
-  border-color: color-mix(in srgb, var(--brand-sky) 42%, #E2E8F0);
+  border-color: color-mix(in srgb, var(--brand-sky) 45%, var(--border-color));
 }
 
 .gm-candy-toast--mint {
-  border-color: color-mix(in srgb, var(--state-success) 38%, #E2E8F0);
+  border-color: color-mix(in srgb, var(--state-success) 38%, var(--border-color));
 }
 
 .gm-candy-toast.is-leaving {
@@ -431,7 +493,7 @@ html.gm-anim-ready [data-reveal].is-revealed {
   padding: 4px 12px;
   border-radius: 9999px;
   border: none;
-  background-color: var(--brand-pink);
+  background-color: var(--brand-pink-dark);
   color: #FFFFFF;
   font-size: 0.78rem;
   font-weight: 700;

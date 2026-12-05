@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GoManía G&amp;M">
-  <!-- Placeholder temporal a color del isotipo G&M (reemplazar por el archivo final de marca) -->
-  <rect width="64" height="64" rx="16" fill="#F44870"/>
-  <circle cx="50" cy="14" r="9" fill="#28AAE1"/>
-  <text x="32" y="42" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-weight="700" font-size="22" fill="#FFFFFF">G&amp;M</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="GoManía">
+  <!-- Favicon oficial con el isotipo favorito de GoManía: la "A" con gomita central (fiel al PDF pág. 8) -->
+  <rect width="128" height="128" rx="30" fill="#F95377"/>
+  <!-- Cuerpo de la A con bracitos abiertos y base lúdica -->
+  <g transform="translate(64 66)">
+    <!-- Brazo izquierdo -->
+    <path d="M-32 -6 C-42 -5 -50 -2 -56 1 L-52 13 C-46 10 -38 8 -30 7 Z" fill="#FFFFFF"/>
+    <!-- Brazo derecho levantado saludando -->
+    <path d="M29 -7 C38 -9 46 -13 52 -18 L59 -6 C51 0 42 4 31 6 Z" fill="#FFFFFF"/>
+    <!-- Silueta principal de la letra A -->
+    <path d="M-24 -44 Q0 -48 24 -43 L37 36 L6 42 L3 25 L-8 26 L-10 39 L-39 36 Z" fill="#FFFFFF"/>
+    <!-- Gomita central en el mismo rosado del fondo -->
+    <path d="M-19 2 C-24 -7 -16 -16 -6 -15 C2 -14 5 -22 14 -24 C24 -25 30 -15 26 -4 C22 8 7 16 -6 14 C-13 13 -17 8 -19 2 Z" fill="#F95377"/>
+    <!-- Brillo blanco curvo de la gomita -->
+    <path d="M18 -15 C22 -9 19 1 10 6" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+  </g>
 </svg>

@@ -2,95 +2,52 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Renderiza el Header fijo en pantalla (`position: fixed`) con fondo en el
- * rosado principal de la marca (`var(--brand-pink)`):
- * - Izquierda: logo horizontal a color con área clickeable exacta al tamaño
- *   del logo (sin extenderse hasta el enlace "Inicio").
- * - Centro: navegación principal (`Inicio`, `Catálogo`, `Quiénes Somos`,
- *   `Contacto`), cada enlace clickeable solo sobre su propio botón.
- * - Derecha: botón de carrito con badge conectado al `EventBus`
- *   (`carrito:actualizado` / `carrito:abrirDrawer`) + menú hamburguesa móvil.
+ * Renderiza el Header fijo en pantalla (`position: fixed`) sincronizado con
+ * el tema activo (`--bg-header` y `--text-on-header` de `tokens.css`):
+ * - Izquierda: logotipo horizontal oficial a color con acabado sticker +
+ *   fallback con el isotipo favorito "A" (`BrandMarkA`).
+ * - Centro: navegación principal (`Inicio`, `Arma tu bolsa`, `Catálogo`,
+ *   `Historia`, `Contacto`).
+ * - Derecha: botón de carrito accesible (con contador sincronizado por
+ *   `EventBus`) + menú hamburguesa móvil.
  *
  * QUÉ PUEDES EDITAR AQUÍ:
  * - Altura del header fijo: variable `--gm-header-height` en `<style>`.
- * - Logo definitivo a color: guárdalo en `public/images/brand/logo-horizontal-color.png`
- *   (o actualiza `BRAND_CONFIG.logoHorizontalUrl` en `src/shared/config.ts`).
- * - NUNCA reemplaces el logo por una versión en blanco y negro.
+ * - Enlaces de navegación: `NAV_ITEMS` en `src/features/landing-shell/logic/landing-helpers.ts`.
+ * - Logo definitivo: `BRAND_CONFIG.logoHorizontalUrl` en `src/shared/config.ts`.
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Lee `BRAND_CONFIG` desde `src/shared/config.ts`.
- * - Escucha `carrito:actualizado` y emite `carrito:abrirDrawer` mediante
- *   `src/shared/event-bus.ts` (contrato `src/contracts/events.contract.ts`).
+ * - Usa `BrandMarkA` desde `src/shared/BrandMarkA.astro`.
+ * - Escucha `carrito:actualizado` y emite `carrito:abrirDrawer` vía `eventBus`.
  * ============================================================================
  */
 import { BRAND_CONFIG } from '../../../shared/config';
+import BrandMarkA from '../../../shared/BrandMarkA.astro';
 import { NAV_ITEMS } from '../logic/landing-helpers';
 ---
 
 <header class="gm-header" data-landing-header>
   <div class="gm-container gm-header__inner">
-    <!-- ======================================================================
-         BLOQUE 1 (IZQUIERDA): LOGO HORIZONTAL A COLOR
-         Área clickeable ajustada estrictamente al logo (`width: fit-content`
-         + `justify-self: start`).
-         ====================================================================== -->
+    <!-- BLOQUE 1 (IZQUIERDA): LOGO HORIZONTAL OFICIAL + FALLBACK CON MASCOTA A -->
     <a href="#inicio" class="gm-header__brand" aria-label={`Ir al inicio de ${BRAND_CONFIG.name}`}>
       <img
         src={BRAND_CONFIG.logoHorizontalUrl}
-        alt={BRAND_CONFIG.name}
+        alt={`${BRAND_CONFIG.shortName} — ${BRAND_CONFIG.tagline}`}
         class="gm-header__logo-img"
-        width="176"
-        height="44"
+        width="164"
+        height="46"
         decoding="async"
         data-brand-logo-img
       />
 
-      <!-- Placeholder temporal A COLOR (se oculta automáticamente cuando carga el PNG real) -->
-      <span class="gm-header__logo-fallback" data-brand-logo-fallback aria-hidden="true">
-        <svg
-          width="168"
-          height="42"
-          viewBox="0 0 168 42"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          role="img"
-        >
-          <rect x="1" y="2" width="38" height="38" rx="12" fill="#FFFFFF" stroke="#28AAE1" stroke-width="2" />
-          <circle cx="31" cy="10" r="5" fill="#28AAE1" />
-          <text
-            x="20"
-            y="26"
-            text-anchor="middle"
-            font-family="Fredoka, sans-serif"
-            font-weight="700"
-            font-size="13"
-            fill="#F44870"
-          >G&amp;M</text>
-          <text
-            x="48"
-            y="24"
-            font-family="Fredoka, sans-serif"
-            font-weight="700"
-            font-size="20"
-            fill="currentColor"
-          >GoManía</text>
-          <text
-            x="49"
-            y="36"
-            font-family="Plus Jakarta Sans, sans-serif"
-            font-weight="700"
-            font-size="8.5"
-            letter-spacing="0.8"
-            fill="currentColor"
-            opacity="0.92"
-          >GOMITAS &amp; MANÍ</text>
-        </svg>
+      <span class="gm-header__logo-fallback" data-brand-logo-fallback hidden aria-hidden="true">
+        <BrandMarkA variant="pink" size={38} />
+        <span class="gm-header__fallback-wordmark">GoManía</span>
       </span>
     </a>
 
-    <!-- ======================================================================
-         BLOQUE 2 (CENTRO): NAVEGACIÓN PRINCIPAL (ESCRITORIO)
-         ====================================================================== -->
+    <!-- BLOQUE 2 (CENTRO): NAVEGACIÓN PRINCIPAL (ESCRITORIO) -->
     <nav class="gm-header__nav" aria-label="Navegación principal">
       <ul class="gm-header__nav-list">
         {NAV_ITEMS.map((item) => (
@@ -103,9 +60,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
       </ul>
     </nav>
 
-    <!-- ======================================================================
-         BLOQUE 3 (DERECHA): BOTÓN CARRITO CON BADGE + HAMBURGUESA MÓVIL
-         ====================================================================== -->
+    <!-- BLOQUE 3 (DERECHA): CARRITO ACCESIBLE + MENÚ MÓVIL -->
     <div class="gm-header__actions">
       <button
         type="button"
@@ -115,8 +70,8 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
       >
         <svg
           class="gm-cart-btn__icon"
-          width="22"
-          height="22"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -125,13 +80,13 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <circle cx="9" cy="20" r="1.5" />
-          <circle cx="18" cy="20" r="1.5" />
-          <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.5L22 7H6.2" />
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
         </svg>
         <span class="gm-cart-btn__label">Carrito</span>
         <span
-          class="gm-cart-btn__badge"
+          class="gm-cart-btn__badge gm-tabular-nums"
           data-header-cart-badge
           aria-live="polite"
         >0</span>
@@ -147,8 +102,8 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
       >
         <svg
           class="gm-menu-toggle__icon gm-menu-toggle__icon--open"
-          width="24"
-          height="24"
+          width="22"
+          height="22"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -156,14 +111,14 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
           stroke-linecap="round"
           aria-hidden="true"
         >
-          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="7" x2="20" y2="7" />
           <line x1="4" y1="12" x2="20" y2="12" />
-          <line x1="4" y1="18" x2="20" y2="18" />
+          <line x1="4" y1="17" x2="20" y2="17" />
         </svg>
         <svg
           class="gm-menu-toggle__icon gm-menu-toggle__icon--close"
-          width="24"
-          height="24"
+          width="22"
+          height="22"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -178,9 +133,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     </div>
   </div>
 
-  <!-- ========================================================================
-       PANEL DESPLEGABLE MÓVIL ACCESIBLE
-       ======================================================================== -->
+  <!-- PANEL DESPLEGABLE MÓVIL ACCESIBLE -->
   <nav
     id="gm-mobile-nav"
     class="gm-mobile-nav"
@@ -201,19 +154,13 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
 </header>
 
 <script>
-  /**
-   * Script cliente del Header:
-   * 1) Gestiona el fallback visual del logo horizontal si el PNG aún no existe.
-   * 2) Controla el menú hamburguesa accesible (clic, enlaces y tecla Escape).
-   * 3) Conecta el botón de carrito con `eventBus` (`carrito:actualizado` y `carrito:abrirDrawer`).
-   */
   import { eventBus } from '../../../shared/event-bus';
   import { triggerSpringClass } from '../../../shared/motion-fx';
 
   const headerRoot = document.querySelector<HTMLElement>('[data-landing-header]');
 
   if (headerRoot) {
-    // --- 1. Fallback limpio del logo horizontal a color ---
+    // --- 1. Fallback limpio del logo horizontal ---
     const logoImg = headerRoot.querySelector<HTMLImageElement>('[data-brand-logo-img]');
     const logoFallback = headerRoot.querySelector<HTMLElement>('[data-brand-logo-fallback]');
 
@@ -229,18 +176,22 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
 
     if (logoImg && logoFallback) {
       if (logoImg.complete) {
-        if (logoImg.naturalWidth > 0) {
-          showLogoImage();
-        } else {
-          showLogoFallback();
-        }
+        if (logoImg.naturalWidth > 0) showLogoImage();
+        else showLogoFallback();
       } else {
         logoImg.addEventListener('load', showLogoImage, { once: true });
         logoImg.addEventListener('error', showLogoFallback, { once: true });
       }
     }
 
-    // --- 2. Menú móvil hamburguesa accesible ---
+    // --- 2. Sombra sutil al hacer scroll ---
+    const onScroll = (): void => {
+      headerRoot.classList.toggle('is-scrolled', window.scrollY > 16);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // --- 3. Menú móvil hamburguesa accesible ---
     const menuToggle = headerRoot.querySelector<HTMLButtonElement>('[data-menu-toggle]');
     const mobileNav = headerRoot.querySelector<HTMLElement>('[data-mobile-nav]');
     const mobileLinks = headerRoot.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-link]');
@@ -273,7 +224,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
       });
     }
 
-    // --- 3. Botón de carrito sincronizado por EventBus ---
+    // --- 4. Botón de carrito sincronizado por EventBus ---
     const cartBtn = headerRoot.querySelector<HTMLButtonElement>('[data-header-cart-btn]');
     const cartBadge = headerRoot.querySelector<HTMLElement>('[data-header-cart-badge]');
 
@@ -305,27 +256,32 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
 </script>
 
 <style>
-  /* Variable global para compensar el header fijo al hacer scroll por anclas */
   :global(:root) {
-    --gm-header-height: 68px;
+    --gm-header-height: 70px;
   }
 
   :global(html) {
     scroll-padding-top: var(--gm-header-height);
   }
 
-  /* Barra superior FIJA en pantalla con el rosado principal de la marca */
+  /* Barra superior fija sincronizada con los tokens del tema activo */
   .gm-header {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     width: 100%;
-    z-index: var(--z-header, 100);
-    background-color: var(--brand-pink);
-    color: var(--cta-primary-text);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: var(--shadow-md);
+    z-index: var(--z-header, 40);
+    background-color: var(--bg-header);
+    color: var(--text-on-header);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid color-mix(in srgb, var(--brand-pink) 16%, transparent);
+    transition: box-shadow var(--transition-base), background-color var(--transition-base);
+  }
+
+  .gm-header.is-scrolled {
+    box-shadow: var(--shadow-sm);
   }
 
   .gm-header__inner {
@@ -337,7 +293,6 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     padding-block: var(--space-2);
   }
 
-  /* Marca izquierda: ancho ajustado EXACTAMENTE al logo (no invade el espacio hacia Inicio) */
   .gm-header__brand {
     display: inline-flex;
     align-items: center;
@@ -345,13 +300,17 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     max-width: max-content;
     min-height: var(--touch-min);
     flex-shrink: 0;
-    color: var(--cta-primary-text);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
+    transition: transform var(--transition-fast);
+  }
+
+  .gm-header__brand:hover {
+    transform: scale(1.02);
   }
 
   .gm-header__logo-img {
     display: block;
-    height: 42px;
+    height: 44px;
     width: auto;
     object-fit: contain;
   }
@@ -359,6 +318,15 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
   .gm-header__logo-fallback {
     display: inline-flex;
     align-items: center;
+    gap: 8px;
+  }
+
+  .gm-header__fallback-wordmark {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-on-header);
   }
 
   .gm-header__logo-fallback[hidden],
@@ -366,7 +334,6 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     display: none;
   }
 
-  /* Navegación centrada (oculta en móvil, visible en >= 900px) */
   .gm-header__nav {
     display: none;
   }
@@ -374,7 +341,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
   .gm-header__nav-list {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     list-style: none;
     margin: 0;
     padding: 0;
@@ -387,25 +354,29 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     min-height: var(--touch-min);
     padding-inline: var(--space-3);
     border-radius: var(--radius-pill);
-    color: var(--cta-primary-text);
+    color: var(--text-on-header);
     font-weight: 700;
     font-size: var(--text-sm);
     transition: background-color var(--transition-fast), color var(--transition-fast);
   }
 
   .gm-header__nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.22);
-    color: var(--cta-primary-text);
+    background-color: color-mix(in srgb, var(--brand-pink) 12%, transparent);
+    color: var(--brand-pink-dark);
   }
 
-  /* Contenedor derecho (carrito + menú móvil) */
+  :global(:root[data-theme="impacto-rosado"]) .gm-header__nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+
   .gm-header__actions {
     display: flex;
     align-items: center;
     gap: var(--space-2);
   }
 
-  /* Botón de carrito con alto contraste sobre el header rosado */
+  /* Botón de carrito de alto contraste (AA+) */
   .gm-cart-btn {
     position: relative;
     display: inline-flex;
@@ -413,25 +384,27 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     gap: var(--space-2);
     min-height: var(--touch-min);
     padding: var(--space-2) var(--space-3);
-    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    border: 1.5px solid transparent;
     border-radius: var(--radius-pill);
     background-color: var(--cta-primary);
     color: var(--cta-primary-text);
     font-weight: 700;
     font-size: var(--text-sm);
     box-shadow: var(--shadow-sm);
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition:
+      background-color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .gm-cart-btn:hover {
-    background-color: var(--brand-sky-deep, #0B5E88);
-    border-color: rgba(255, 255, 255, 0.8);
-    box-shadow: 0 6px 16px rgba(11, 94, 136, 0.32);
+    background-color: var(--cta-primary-hover);
+    box-shadow: var(--shadow-md);
     transform: translateY(-1px);
   }
 
   .gm-cart-btn:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
   }
 
   .gm-cart-btn.is-halo-pop::after {
@@ -439,7 +412,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     position: absolute;
     inset: -3px;
     border-radius: inherit;
-    border: 2px solid rgba(255, 255, 255, 0.85);
+    border: 2px solid var(--brand-pink);
     pointer-events: none;
     animation: gm-cart-halo 620ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -459,16 +432,17 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     display: none;
   }
 
+  /* Badge con contraste AA+ (#C2224B sobre blanco = 5.9:1) */
   .gm-cart-btn__badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 24px;
     height: 24px;
-    padding-inline: var(--space-1);
+    padding-inline: 6px;
     border-radius: var(--radius-pill);
-    background-color: var(--brand-sky);
-    color: var(--cta-primary-text);
+    background-color: var(--brand-pink-dark);
+    color: #FFFFFF;
     font-size: var(--text-xs);
     font-weight: 700;
   }
@@ -479,11 +453,11 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
 
   @keyframes gm-badge-pop {
     0% { transform: scale(1); }
-    50% { transform: scale(1.25); }
+    50% { transform: scale(1.24); }
     100% { transform: scale(1); }
   }
 
-  /* Botón hamburguesa móvil (>= 44x44px) con alto contraste sobre rosado */
+  /* Botón hamburguesa móvil (>= 44x44px) */
   .gm-menu-toggle {
     display: inline-flex;
     align-items: center;
@@ -491,11 +465,10 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     width: var(--touch-min);
     height: var(--touch-min);
     padding: 0;
-    border: 1.5px solid rgba(255, 255, 255, 0.5);
+    border: 1.5px solid color-mix(in srgb, var(--text-on-header) 22%, transparent);
     border-radius: var(--radius-md);
-    background-color: rgba(255, 255, 255, 0.16);
-    color: var(--cta-primary-text);
-    box-shadow: var(--shadow-sm);
+    background-color: color-mix(in srgb, var(--text-on-header) 6%, transparent);
+    color: var(--text-on-header);
   }
 
   .gm-menu-toggle__icon--close {
@@ -514,7 +487,7 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
   .gm-mobile-nav {
     background-color: var(--bg-surface);
     color: var(--text-main);
-    border-top: var(--border-width) solid var(--border-color);
+    border-top: 1px solid var(--border-color);
     box-shadow: var(--shadow-md);
   }
 
@@ -533,30 +506,28 @@ import { NAV_ITEMS } from '../logic/landing-helpers';
     padding-inline: var(--space-3);
     border-radius: var(--radius-md);
     color: var(--text-main);
-    font-weight: 600;
-    transition: background-color var(--transition-fast);
+    font-weight: 700;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
   }
 
   .gm-mobile-nav__link:hover {
-    background-color: var(--bg-soft);
+    background-color: var(--brand-pink-soft);
+    color: var(--brand-pink-dark);
   }
 
-  /* Responsive: etiqueta "Carrito" desde 480px */
   @media (min-width: 480px) {
     .gm-cart-btn__label {
       display: inline;
     }
   }
 
-  /* Responsive: navegación centrada en escritorio (>= 900px) */
-  @media (min-width: 900px) {
+  @media (min-width: 960px) {
     .gm-header__inner {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
     }
 
-    /* CLAVE: Evita que el link del logo se estire a todo el ancho de la columna 1fr */
     .gm-header__brand {
       justify-self: start;
     }

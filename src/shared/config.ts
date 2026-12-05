@@ -41,7 +41,8 @@ export const BRAND_CONFIG = {
   siteUrl: 'https://gomania.cl',
   description:
     'Arma tus bolsas de gomitas y maní por gramos en GoManía SpA. Más de 100 sabores dulces, ácidos y salados con despacho por Blue Express a todo Chile.',
-  logoHorizontalUrl: '/images/brand/logo-horizontal-color.png',
+  logoHorizontalUrl: '/images/brand/logo-horizontal-color.svg',
+  mascotAUrl: '/images/brand/mascota-a-pink.svg',
   faviconUrl: '/images/brand/favicon-gm.svg',
   ogImageUrl: '/images/brand/og-gomania-color.png',
 } as const;

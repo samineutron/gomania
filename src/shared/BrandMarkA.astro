@@ -1,0 +1,126 @@
+---
+/**
+ * ============================================================================
+ * QUÉ HACE:
+ * Renderiza el isotipo/mascota favorito de GoManía: la letra "A" con bracitos
+ * abiertos y la gomita brillante en el centro (fiel a las págs. 8–13 del PDF).
+ * Soporta variantes de color según el fondo donde se ubique (`pink`, `sky`,
+ * `white` y `sticker` con contorno blanco troquelado) y animación opcional.
+ *
+ * QUÉ PUEDES EDITAR AQUÍ:
+ * - Colores de cada variante en `VARIANT_STYLES`.
+ * - Tamaño por defecto (`size`) y etiqueta accesible (`label`).
+ *
+ * CON QUÉ MÓDULO CONECTA:
+ * - Componente compartido en `src/shared/BrandMarkA.astro`.
+ * - Usado por `Header.astro`, `Hero.astro`, `Pouch3DViewer.astro`,
+ *   `QuienesSomos.astro`, `Contacto.astro`, `Footer.astro` y `CarritoDrawer.astro`.
+ * ============================================================================
+ */
+interface Props {
+  variant?: 'pink' | 'sky' | 'white' | 'sticker';
+  size?: number;
+  class?: string;
+  label?: string;
+  decorative?: boolean;
+  bounce?: boolean;
+}
+
+const {
+  variant = 'pink',
+  size = 56,
+  class: className = '',
+  label = 'Mascota A de GoManía',
+  decorative = true,
+  bounce = false,
+} = Astro.props;
+
+const VARIANT_STYLES = {
+  pink: { body: '#F95377', bean: '#FFFFFF', shine: '#F95377' },
+  sky: { body: '#00AEEF', bean: '#FFFFFF', shine: '#00AEEF' },
+  white: { body: '#FFFFFF', bean: '#F95377', shine: '#FFFFFF' },
+  sticker: { body: '#F95377', bean: '#FFFFFF', shine: '#F95377' },
+} as const;
+
+const palette = VARIANT_STYLES[variant];
+const filterId = `gm-mark-a-sticker-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 220 190"
+  width={size}
+  height={Math.round((size * 190) / 220)}
+  fill="none"
+  class:list={['gm-mark-a', { 'gm-mark-a--bounce': bounce }, className]}
+  aria-hidden={decorative ? 'true' : undefined}
+  role={decorative ? undefined : 'img'}
+  aria-label={decorative ? undefined : label}
+>
+  {variant === 'sticker' && (
+    <defs>
+      <filter id={filterId} x="-14%" y="-14%" width="128%" height="132%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="8" result="expanded" />
+        <feFlood flood-color="#FFFFFF" result="white" />
+        <feComposite in="white" in2="expanded" operator="in" result="outline" />
+        <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#1C1624" flood-opacity="0.16" result="shadow" />
+        <feMerge>
+          <feMergeNode in="shadow" />
+          <feMergeNode in="outline" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  )}
+
+  <g transform="translate(110 98)" filter={variant === 'sticker' ? `url(#${filterId})` : undefined}>
+    <!-- Brazo izquierdo -->
+    <path d="M-46 -10 C-64 -8 -78 -3 -90 2 L-84 21 C-72 16 -59 13 -44 12 Z" fill={palette.body} />
+    <!-- Brazo derecho saludando -->
+    <path d="M44 -12 C59 -15 73 -21 84 -30 L94 -10 C81 0 66 7 48 10 Z" fill={palette.body} />
+    <!-- Cuerpo trapezoidal con base asimétrica juguetona -->
+    <path d="M-38 -72 Q0 -78 38 -70 L59 58 L10 67 L5 40 L-13 42 L-16 62 L-62 58 Z" fill={palette.body} />
+    <!-- Gomita central -->
+    <path
+      class="gm-mark-a__bean"
+      d="M-30 3 C-38 -11 -26 -26 -10 -24 C3 -22 8 -35 22 -38 C38 -40 48 -24 41 -6 C35 13 11 26 -10 23 C-21 21 -27 13 -30 3 Z"
+      fill={palette.bean}
+    />
+    <!-- Brillo curvo de la gomita -->
+    <path
+      d="M29 -24 C35 -14 30 2 16 10"
+      stroke={palette.shine}
+      stroke-width="6.5"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>
+
+<style>
+  .gm-mark-a {
+    display: inline-block;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .gm-mark-a--bounce {
+    animation: gm-mark-a-float 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    transform-origin: center bottom;
+  }
+
+  @keyframes gm-mark-a-float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-6px) rotate(-2deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gm-mark-a--bounce {
+      animation: none;
+    }
+  }
+</style>

@@ -35,7 +35,6 @@ import KraftBagPreview from './KraftBagPreview.astro';
   <div class="gm-mb-container">
     <!-- Encabezado de sección -->
     <header class="gm-mb-header" data-reveal>
-      <span class="gm-mb-eyebrow">Armador de bolsas</span>
       <h2 id="mix-builder-heading" class="gm-mb-title">Arma tu bolsa a tu pinta</h2>
       <p class="gm-mb-subtitle">
         Elige tu formato y toca los sabores en el catálogo de abajo. Dulces y ácidos se mezclan libremente; salados van en bolsa aparte.
@@ -301,9 +300,9 @@ import KraftBagPreview from './KraftBagPreview.astro';
 
   #mix-builder-module .gm-mb-title {
     margin: 0;
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: clamp(1.75rem, 4vw, 2.35rem);
-    line-height: 1.15;
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    line-height: 1.1;
     color: var(--text-main);
   }
 
@@ -451,9 +450,9 @@ import KraftBagPreview from './KraftBagPreview.astro';
     width: 28px;
     height: 28px;
     border-radius: 999px;
-    background-color: var(--brand-pink);
+    background-color: var(--brand-pink-dark);
     color: var(--text-on-brand);
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
+    font-family: var(--font-display);
     font-weight: 700;
     font-size: 0.9rem;
     display: inline-flex;
@@ -464,8 +463,8 @@ import KraftBagPreview from './KraftBagPreview.astro';
 
   #mix-builder-module .gm-mb-step-title {
     margin: 0;
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: 1.12rem;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
     color: var(--text-main);
     display: inline-flex;
     flex-wrap: wrap;
@@ -477,12 +476,11 @@ import KraftBagPreview from './KraftBagPreview.astro';
     font-family: inherit;
     font-size: 0.72rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 0.18rem 0.55rem;
+    letter-spacing: 0.02em;
+    padding: 0.18rem 0.6rem;
     border-radius: 999px;
-    background-color: color-mix(in srgb, var(--brand-pink) 14%, var(--bg-surface));
-    color: var(--brand-pink);
+    background-color: var(--brand-pink-soft);
+    color: var(--brand-pink-dark);
   }
 
   /* Grid de tramos (mobile-first, 2 col en celular, 5 col en desktop) */
@@ -528,16 +526,16 @@ import KraftBagPreview from './KraftBagPreview.astro';
   }
 
   #mix-builder-module .gm-mb-tier-btn--active {
-    background-color: var(--brand-pink);
-    border-color: var(--brand-pink);
+    background-color: var(--brand-pink-dark);
+    border-color: var(--brand-pink-dark);
     color: var(--text-on-brand);
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-pink) 30%, transparent);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--brand-pink-dark) 28%, transparent);
   }
 
   #mix-builder-module .gm-mb-tier-weight {
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: 1.2rem;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
     line-height: 1.15;
   }
 
@@ -617,7 +615,7 @@ import KraftBagPreview from './KraftBagPreview.astro';
   }
 
   #mix-builder-module .gm-mb-profile-step .gm-mb-step-num {
-    background-color: var(--brand-sky);
+    background-color: var(--brand-sky-dark);
   }
 
   #mix-builder-module .gm-mb-profile-icon--salty {

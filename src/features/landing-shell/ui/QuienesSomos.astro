@@ -2,61 +2,89 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Renderiza la sección interactiva "Quiénes Somos" con los 4 hitos reales de
- * la historia de GoManía SpA en la USM (Universidad Técnica Federico Santa
- * María): carrusel navegable con botones Anterior/Siguiente, selector directo
- * por hito y soporte de teclado (flechas izquierda/derecha).
+ * Sección editorial interactiva "Quiénes Somos" con los 4 hitos reales de la
+ * historia de GoManía SpA desde la USM (Universidad Técnica Federico Santa
+ * María) hasta hoy. Integra la mascota favorita "A" (`BrandMarkA`), el sello
+ * real del empaque "Empresa fundada por mujeres" y controles accesibles con
+ * teclado (flechas izquierda/derecha).
  *
  * QUÉ PUEDES EDITAR AQUÍ:
  * - Para cambiar los textos de cualquiera de los 4 hitos, edita el arreglo
- *   `STORY_MILESTONES` dentro de `src/shared/config.ts` (no hace falta tocar
- *   este componente).
+ *   `STORY_MILESTONES` dentro de `src/shared/config.ts`.
  * - Los colores se ajustan automáticamente con `src/shared/tokens.css`.
  *
  * CON QUÉ MÓDULO CONECTA:
- * - Lee `LANDING_CONFIG.story` desde `src/shared/config.ts` (contrato
- *   `StoryMilestoneDTO` en `src/contracts/landing-shell.contract.ts`).
- * - Usa funciones puras de `../logic/landing-helpers.ts`.
+ * - Lee `LANDING_CONFIG.story` desde `src/shared/config.ts`.
+ * - Usa `BrandMarkA.astro` y funciones puras de `../logic/landing-helpers.ts`.
  * ============================================================================
  */
 import { LANDING_CONFIG } from '../../../shared/config';
+import BrandMarkA from '../../../shared/BrandMarkA.astro';
 
 const milestones = LANDING_CONFIG.story;
 const totalMilestones = milestones.length;
 ---
 
 <div class="gm-story" data-story-root data-story-total={totalMilestones}>
-  <div class="gm-container">
-    <!-- Encabezado de sección -->
-    <div class="gm-story__header" data-reveal>
-      <span class="gm-story__badge">Historia real · USM</span>
-      <h2 class="gm-story__title">Quiénes Somos</h2>
+  <div class="gm-container gm-story__layout">
+    <!-- COLUMNA IZQUIERDA: IDENTIDAD EMOCIONAL + SELLO FUNDADA POR MUJERES -->
+    <div class="gm-story__intro" data-reveal>
+      <h2 class="gm-story__title">Del Hall del C en la USM a todo Chile</h2>
       <p class="gm-story__lead">
-        De un puesto querido en los pasillos de la Universidad Técnica Federico
-        Santa María a endulzar todo Chile con GoManía SpA.
+        GoManía nació entre clases, recreos y largas tardes de estudio en la
+        Universidad Técnica Federico Santa María, uniendo lo mejor del maní y
+        las gomitas en un solo lugar.
       </p>
+
+      <div class="gm-story__badges">
+        <div class="gm-story__mascot-card">
+          <BrandMarkA variant="sticker" size={74} />
+          <div class="gm-story__mascot-copy">
+            <strong>Santamanía + Gominadoz</strong>
+            <span>Dos proyectos universitarios que se fusionaron en GoManía SpA.</span>
+          </div>
+        </div>
+
+        <!-- Sello festoneado fiel al empaque físico de 80 g -->
+        <div class="gm-story__women-seal" role="note" aria-label="Empresa fundada por mujeres">
+          <svg viewBox="0 0 96 96" width="76" height="76" aria-hidden="true">
+            <defs>
+              <path id="gmStorySealTop" d="M18 48 A30 30 0 0 1 78 48" />
+              <path id="gmStorySealBottom" d="M16 49 A32 32 0 0 0 80 49" />
+            </defs>
+            <circle cx="48" cy="48" r="44" fill="#FFFFFF" stroke="#F95377" stroke-width="2" stroke-dasharray="5 3" />
+            <circle cx="48" cy="48" r="39" fill="#FFF0F5" />
+            <path d="M48 60 C34 50 36 36 48 45 C60 36 62 50 48 60 Z" fill="#F95377" />
+            <text font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="6.8" fill="#1C1624" letter-spacing="0.8">
+              <textPath href="#gmStorySealTop" startOffset="50%" text-anchor="middle">EMPRESA FUNDADA</textPath>
+            </text>
+            <text font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="6.8" fill="#1C1624" letter-spacing="0.9">
+              <textPath href="#gmStorySealBottom" startOffset="50%" text-anchor="middle">POR MUJERES</textPath>
+            </text>
+          </svg>
+        </div>
+      </div>
     </div>
 
-    <!-- Barra de pasos navegables (1 al 4) -->
-    <div class="gm-story__steps" role="tablist" aria-label="Hitos de la historia de GoManía SpA" data-reveal>
-      {milestones.map((item, index) => (
-        <button
-          type="button"
-          role="tab"
-          id={`story-tab-${item.step}`}
-          aria-selected={index === 0 ? 'true' : 'false'}
-          aria-controls={`story-panel-${item.step}`}
-          class={`gm-story__step-btn ${index === 0 ? 'is-active' : ''}`}
-          data-story-tab={index}
-        >
-          <span class="gm-story__step-num">0{item.step}</span>
-          <span class="gm-story__step-label">{item.title}</span>
-        </button>
-      ))}
-    </div>
-
-    <!-- Tarjeta activa del carrusel interactivo -->
+    <!-- COLUMNA DERECHA: RELATO INTERACTIVO POR CAPÍTULOS -->
     <div class="gm-story__stage" aria-live="polite" data-reveal>
+      <!-- Pestañas nombradas (sin numeración B2B genérica) -->
+      <div class="gm-story__tabs" role="tablist" aria-label="Capítulos de la historia de GoManía SpA">
+        {milestones.map((item, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`story-tab-${item.step}`}
+            aria-selected={index === 0 ? 'true' : 'false'}
+            aria-controls={`story-panel-${item.step}`}
+            class={`gm-story__tab ${index === 0 ? 'is-active' : ''}`}
+            data-story-tab={index}
+          >
+            {item.title}
+          </button>
+        ))}
+      </div>
+
       <div class="gm-story__progress-track" aria-hidden="true">
         <div
           class="gm-story__progress-fill"
@@ -64,34 +92,33 @@ const totalMilestones = milestones.length;
           style={`width: ${Math.round(100 / Math.max(1, totalMilestones))}%;`}
         ></div>
       </div>
-      {milestones.map((item, index) => (
-        <article
-          id={`story-panel-${item.step}`}
-          role="tabpanel"
-          aria-labelledby={`story-tab-${item.step}`}
-          class={`gm-story__card ${index === 0 ? 'is-active' : ''}`}
-          hidden={index !== 0}
-          data-story-panel={index}
-        >
-          <div class="gm-story__card-meta">
-            <span class="gm-story__pill">Hito {item.step} de {totalMilestones}</span>
-          </div>
-          <h3 class="gm-story__card-title">{item.title}</h3>
-          <p class="gm-story__card-body">{item.body}</p>
-        </article>
-      ))}
 
-      <!-- Controles Anterior / Siguiente (zona del pulgar >= 44px) -->
+      <div class="gm-story__panels">
+        {milestones.map((item, index) => (
+          <article
+            id={`story-panel-${item.step}`}
+            role="tabpanel"
+            aria-labelledby={`story-tab-${item.step}`}
+            class={`gm-story__card ${index === 0 ? 'is-active' : ''}`}
+            hidden={index !== 0}
+            data-story-panel={index}
+          >
+            <h3 class="gm-story__card-title">{item.title}</h3>
+            <p class="gm-story__card-body">{item.body}</p>
+          </article>
+        ))}
+      </div>
+
       <div class="gm-story__controls">
         <button
           type="button"
           class="gm-story__nav-btn"
-          aria-label="Hito anterior"
+          aria-label="Capítulo anterior"
           data-story-prev
         >
           <svg
-            width="20"
-            height="20"
+            width="18"
+            height="18"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -102,23 +129,23 @@ const totalMilestones = milestones.length;
           >
             <path d="m15 18-6-6 6-6" />
           </svg>
-          Anterior
+          <span>Anterior</span>
         </button>
 
-        <span class="gm-story__counter" data-story-counter>
+        <span class="gm-story__counter gm-tabular-nums" data-story-counter>
           1 / {totalMilestones}
         </span>
 
         <button
           type="button"
           class="gm-story__nav-btn gm-story__nav-btn--primary"
-          aria-label="Siguiente hito"
+          aria-label="Siguiente capítulo"
           data-story-next
         >
-          Siguiente
+          <span>Siguiente</span>
           <svg
-            width="20"
-            height="20"
+            width="18"
+            height="18"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -136,10 +163,6 @@ const totalMilestones = milestones.length;
 </div>
 
 <script>
-  /**
-   * Controlador interactivo del carrusel "Quiénes Somos".
-   * Usa las funciones puras de `landing-helpers.ts` para calcular índices.
-   */
   import {
     clampStepIndex,
     getNextStepIndex,
@@ -221,126 +244,144 @@ const totalMilestones = milestones.length;
 
 <style>
   .gm-story {
-    padding-block: var(--space-12);
+    padding-block: var(--space-16);
     background-color: var(--bg-soft);
-    border-top: var(--border-width) solid var(--border-color);
-    border-bottom: var(--border-width) solid var(--border-color);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
   }
 
-  .gm-story__header {
+  .gm-story__layout {
     display: grid;
-    gap: var(--space-3);
-    text-align: center;
-    justify-items: center;
-    margin-bottom: var(--space-8);
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    align-items: center;
   }
 
-  .gm-story__badge {
-    display: inline-block;
-    padding: var(--space-1) var(--space-4);
-    border-radius: var(--radius-pill);
-    background-color: var(--brand-sky-soft);
-    color: var(--brand-sky-dark);
-    border: var(--border-width) solid var(--border-color);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  .gm-story__intro {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
   }
 
   .gm-story__title {
     font-size: var(--text-3xl);
     color: var(--text-main);
+    max-width: 16ch;
   }
 
   .gm-story__lead {
-    max-width: 58ch;
     color: var(--text-muted);
     font-size: var(--text-base);
+    line-height: 1.65;
+    max-width: 48ch;
   }
 
-  /* Selector de hitos: 2 columnas en móvil, 4 en escritorio */
-  .gm-story__steps {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-3);
-    margin-bottom: var(--space-6);
-  }
-
-  .gm-story__step-btn {
+  .gm-story__badges {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-    min-height: var(--touch-min);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin-top: var(--space-2);
+  }
+
+  .gm-story__mascot-card {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-lg);
-    border: var(--border-width) solid var(--border-color);
+    border-radius: var(--radius-xl);
     background-color: var(--bg-surface);
-    color: var(--text-main);
-    text-align: left;
+    border: var(--border-width) solid var(--border-color);
     box-shadow: var(--shadow-sm);
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    max-width: 340px;
   }
 
-  .gm-story__step-btn:hover {
-    transform: translateY(-1px);
-    background-color: var(--brand-sky-soft);
+  .gm-story__mascot-copy {
+    display: grid;
+    gap: 2px;
   }
 
-  .gm-story__step-btn.is-active {
-    background-color: var(--brand-pink);
-    color: var(--cta-primary-text);
-    box-shadow: var(--shadow-md);
-  }
-
-  .gm-story__step-num {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: var(--radius-pill);
+  .gm-story__mascot-copy strong {
     font-family: var(--font-display);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    background-color: var(--brand-pink-soft);
+    font-size: 0.98rem;
     color: var(--brand-pink-dark);
   }
 
-  .gm-story__step-btn:nth-child(2) .gm-story__step-num {
-    background-color: var(--brand-sky-soft);
-    color: var(--brand-sky-dark);
+  .gm-story__mascot-copy span {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--text-muted);
   }
 
-  .gm-story__step-btn:nth-child(3) .gm-story__step-num {
-    background-color: var(--candy-lilac-bg, #EDE9FE);
-    color: var(--candy-lilac-text, #5B21B6);
+  .gm-story__women-seal {
+    flex-shrink: 0;
+    filter: drop-shadow(0 6px 14px rgba(249, 83, 119, 0.16));
+    transform: rotate(6deg);
   }
 
-  .gm-story__step-btn:nth-child(4) .gm-story__step-num {
-    background-color: var(--candy-mint-bg, #D1FAE5);
-    color: var(--candy-mint-text, #065F46);
-  }
-
-  .gm-story__step-btn.is-active .gm-story__step-num {
-    background-color: rgba(255, 255, 255, 0.24);
-    color: var(--cta-primary-text);
-  }
-
-  .gm-story__step-label {
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    line-height: 1.25;
-  }
-
-  /* Tarjeta principal del hito activo */
+  /* Tarjeta interactiva de capítulos */
   .gm-story__stage {
     background-color: var(--bg-surface);
     border: var(--border-width) solid var(--border-color);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-2xl);
     box-shadow: var(--shadow-md);
     padding: var(--space-6);
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-5);
+  }
+
+  .gm-story__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .gm-story__tab {
+    min-height: 40px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-color);
+    background-color: var(--bg-canvas);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 700;
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast),
+      border-color var(--transition-fast);
+  }
+
+  .gm-story__tab:hover {
+    border-color: var(--brand-sky);
+    color: var(--text-main);
+  }
+
+  .gm-story__tab.is-active {
+    background-color: var(--brand-pink-dark);
+    border-color: var(--brand-pink-dark);
+    color: #FFFFFF;
+  }
+
+  .gm-story__progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-pink-soft);
+    overflow: hidden;
+  }
+
+  .gm-story__progress-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--brand-pink) 0%, var(--brand-sky) 100%);
+    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gm-story__panels {
+    min-height: 128px;
+    display: flex;
+    align-items: center;
   }
 
   .gm-story__card {
@@ -352,16 +393,6 @@ const totalMilestones = milestones.length;
     display: none;
   }
 
-  .gm-story__pill {
-    display: inline-block;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-pill);
-    background-color: var(--brand-pink-soft);
-    color: var(--brand-pink-dark);
-    font-size: var(--text-xs);
-    font-weight: 700;
-  }
-
   .gm-story__card-title {
     font-size: var(--text-2xl);
     color: var(--text-main);
@@ -369,47 +400,54 @@ const totalMilestones = milestones.length;
 
   .gm-story__card-body {
     font-size: var(--text-lg);
+    line-height: 1.62;
     color: var(--text-muted);
-    max-width: 64ch;
+    max-width: 58ch;
   }
 
-  /* Controles inferiores Anterior / Siguiente */
   .gm-story__controls {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
     padding-top: var(--space-4);
-    border-top: var(--border-width) solid var(--border-color);
+    border-top: 1px solid var(--border-color);
   }
 
   .gm-story__nav-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: 6px;
     min-height: var(--touch-min);
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-pill);
-    border: var(--border-width) solid var(--border-color);
+    border: 1.5px solid var(--border-color);
     background-color: var(--bg-canvas);
     color: var(--text-main);
     font-weight: 700;
     font-size: var(--text-sm);
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
   }
 
   .gm-story__nav-btn:hover {
+    border-color: var(--brand-sky-dark);
     background-color: var(--brand-sky-soft);
   }
 
   .gm-story__nav-btn--primary {
     background-color: var(--cta-primary);
+    border-color: var(--cta-primary);
     color: var(--cta-primary-text);
   }
 
   .gm-story__nav-btn--primary:hover {
     background-color: var(--cta-primary-hover);
+    border-color: var(--cta-primary-hover);
+  }
+
+  .gm-story__nav-btn:active {
+    transform: scale(0.97);
   }
 
   .gm-story__counter {
@@ -419,44 +457,18 @@ const totalMilestones = milestones.length;
     color: var(--text-muted);
   }
 
-  @media (min-width: 768px) {
-    .gm-story__steps {
-      grid-template-columns: repeat(4, 1fr);
-    }
-
-    .gm-story__stage {
-      padding: var(--space-8);
-    }
-  }
-
-  /* Barra de progreso y transición direccional entre hitos */
-  .gm-story__progress-track {
-    width: 100%;
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background-color: var(--bg-canvas);
-    overflow: hidden;
-  }
-
-  .gm-story__progress-fill {
-    height: 100%;
-    border-radius: var(--radius-pill);
-    background: linear-gradient(90deg, var(--brand-pink) 0%, var(--brand-sky) 100%);
-    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
   .gm-story__card.is-slide-next {
-    animation: gm-story-in-next 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: gm-story-in-next 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .gm-story__card.is-slide-prev {
-    animation: gm-story-in-prev 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: gm-story-in-prev 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @keyframes gm-story-in-next {
     0% {
       opacity: 0;
-      transform: translateX(18px);
+      transform: translateX(16px);
     }
     100% {
       opacity: 1;
@@ -467,7 +479,7 @@ const totalMilestones = milestones.length;
   @keyframes gm-story-in-prev {
     0% {
       opacity: 0;
-      transform: translateX(-18px);
+      transform: translateX(-16px);
     }
     100% {
       opacity: 1;
@@ -475,8 +487,14 @@ const totalMilestones = milestones.length;
     }
   }
 
-  .gm-story__step-btn:active,
-  .gm-story__nav-btn:active {
-    transform: scale(0.97);
+  @media (min-width: 960px) {
+    .gm-story__layout {
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: var(--space-12);
+    }
+
+    .gm-story__stage {
+      padding: var(--space-8);
+    }
   }
 </style>

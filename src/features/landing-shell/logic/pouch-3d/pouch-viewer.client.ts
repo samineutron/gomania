@@ -59,6 +59,9 @@ export async function initPouch3DViewer(rootEl: HTMLElement): Promise<() => void
   const labelColors = rootEl.querySelector<HTMLElement>('[data-pouch3d-label-colors]');
   const speedSlider = rootEl.querySelector<HTMLInputElement>('[data-pouch3d-speed]');
   const viewButtons = rootEl.querySelectorAll<HTMLButtonElement>('[data-pouch3d-view]');
+  const mobileToggleBtn = rootEl.querySelector<HTMLButtonElement>('[data-pouch3d-mobile-toggle]');
+  const mobileToggleLabel = rootEl.querySelector<HTMLElement>('[data-pouch3d-mobile-toggle-label]');
+  const hasToolbar = rootEl.querySelector<HTMLElement>('[data-pouch3d-toolbar]') !== null;
 
   if (!canvasContainer) {
     return () => {};
@@ -274,12 +277,13 @@ export async function initPouch3DViewer(rootEl: HTMLElement): Promise<() => void
   clearFilmMesh.renderOrder = 2;
   pouchGroup.add(clearFilmMesh);
 
-  // Controles de órbita 360°
+  // Controles de órbita 360° (en el Hero desactivamos el zoom por rueda para no secuestrar el scroll)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(HERO_TARGET);
   controls.enableDamping = true;
   controls.dampingFactor = 0.055;
   controls.enablePan = false;
+  controls.enableZoom = hasToolbar;
   controls.minDistance = 3.1;
   controls.maxDistance = 10.5;
   controls.minPolarAngle = 0.08;
@@ -287,6 +291,34 @@ export async function initPouch3DViewer(rootEl: HTMLElement): Promise<() => void
   controls.autoRotate = state.autoRotate;
   controls.autoRotateSpeed = 1.05;
   controls.update();
+
+  // Protección de scroll vertical en dispositivos táctiles (ej. tráfico desde TikTok)
+  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  if (isCoarsePointer && mobileToggleBtn) {
+    let touchInteractive = false;
+    const applyTouchMode = (active: boolean): void => {
+      touchInteractive = active;
+      controls.enabled = active;
+      renderer.domElement.style.touchAction = active ? 'none' : 'pan-y';
+      rootEl.classList.toggle('is-touch-interactive', active);
+      mobileToggleBtn.setAttribute('aria-pressed', String(active));
+      if (mobileToggleLabel) {
+        mobileToggleLabel.textContent = active ? 'Listo · Seguir bajando' : 'Toca para girar 360°';
+      }
+      if (dragHintEl) {
+        dragHintEl.hidden = !active;
+      }
+    };
+
+    mobileToggleBtn.hidden = false;
+    applyTouchMode(false);
+
+    mobileToggleBtn.addEventListener('click', () => {
+      applyTouchMode(!touchInteractive);
+    });
+  } else {
+    renderer.domElement.style.touchAction = 'pan-y';
+  }
 
   const onControlsStart = (): void => {
     if (dragHintEl) dragHintEl.classList.add('is-hidden');

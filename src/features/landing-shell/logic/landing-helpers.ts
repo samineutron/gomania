@@ -27,8 +27,9 @@ export interface NavItem {
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Inicio', href: '#inicio' },
+  { label: 'Arma tu bolsa', href: '#armador-mix' },
   { label: 'Catálogo', href: '#catalogo' },
-  { label: 'Quiénes Somos', href: '#quienes-somos' },
+  { label: 'Historia', href: '#quienes-somos' },
   { label: 'Contacto', href: '#contacto' },
 ] as const;
 

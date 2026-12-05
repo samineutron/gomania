@@ -2,335 +2,179 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Portada principal (Hero) de GoManía SpA a pantalla completa (`100dvw` x
- * `100dvh`):
- * - Fondo preparado con la imagen optimizada `public/images/hero/hero-bg.webp`
- *   y soporte opcional de video en bucle (`public/videos/hero-bg.mp4`),
- *   cubierto por una capa translúcida (`--hero-overlay-color`) que suaviza el
- *   fondo y garantiza lectura perfecta.
- * - Si no existe video, la imagen de fondo queda visible detrás del velo suave.
- * - Diseño mobile-first; en escritorio (`>= 1024px`) muestra titular + lema +
- *   CTA a la izquierda y marco multimedia a la derecha.
+ * Portada principal (Hero) "Dulcería Pop-Táctil" de GoManía SpA:
+ * - Fondo vibrante en Rosado GoManía (`--bg-hero`) con el patrón line-art de
+ *   dulces del empaque real y una muestra de la fotografía macro de gomitas y
+ *   maní (`hero-bg.webp`) sin velos blancos lechosos.
+ * - Columna izquierda: titular expresivo en `Bricolage Grotesque`, propuesta
+ *   clara, CTAs directos hacia `#armador-mix` y `#catalogo`, y sello de la
+ *   mascota favorita "A".
+ * - Columna derecha: visor 3D del envase Doypack flotando libremente
+ *   (`transparent={true}`) sin caja rectangular contenedora.
+ * - Remate inferior con separador festoneado tipo toldo de dulcería
+ *   (`AwningDivider`).
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - IMAGEN DE FONDO: ubicada en `public/images/hero/hero-bg.webp`.
- * - VIDEO DE FONDO (opcional): guarda tu video en `public/videos/hero-bg.mp4`.
- * - CAPA TRANSLÚCIDA: ajusta `--hero-overlay-color` y `--hero-overlay-blur`
- *   al inicio del bloque `<style>`.
- * - SLOT DERECHO: opcionalmente agrega una foto/video destacado en el bloque
- *   `=== SLOT RESERVADO PARA FOTO O VIDEO DEL HERO ===`.
+ * - Textos principales del Hero y rutas de los botones CTA.
+ * - Props de `<Pouch3DViewer />` (ej. `showControls={true}` si quieres mostrar
+ *   la barra de cámara).
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Lee `BRAND_CONFIG` y `BUSINESS_RULES` desde `src/shared/config.ts`.
- * - Enlaza directamente con las secciones `#catalogo` y `#quienes-somos`.
+ * - Compone `Pouch3DViewer.astro`, `BrandMarkA.astro` y `AwningDivider.astro`.
+ * - Enlaza directamente con `#armador-mix` y `#catalogo`.
  * ============================================================================
  */
 import { BRAND_CONFIG, BUSINESS_RULES } from '../../../shared/config';
+import AwningDivider from '../../../shared/AwningDivider.astro';
+import BrandMarkA from '../../../shared/BrandMarkA.astro';
 import Pouch3DViewer from './Pouch3DViewer.astro';
 ---
 
-<div class="gm-hero" data-landing-hero>
-  <!-- ========================================================================
-       CAPA 0: VIDEO DE FONDO A PANTALLA COMPLETA (100dvw x 100dvh)
-       INSTRUCCIÓN PARA ACTIVAR TU VIDEO DE FONDO:
-       1. Guarda tu video MP4 liviano en: `public/videos/hero-bg.mp4`
-          (recomendado: < 6 MB, sin audio, resolución 1280x720 o 1920x1080).
-       2. Si quieres mostrar una imagen fija mientras carga el video, agrega
-          el atributo `poster="/images/hero/hero-bg-poster.webp"`.
-       3. Si el archivo todavía no existe, se oculta automáticamente y queda
-          el fondo de respaldo con la capa translúcida blanca encima.
-       ======================================================================== -->
-  <div class="gm-hero__bg-media" aria-hidden="true">
-    <img
-      src="/images/hero/hero-bg.webp"
-      alt=""
-      class="gm-hero__bg-image"
-      fetchpriority="high"
-      decoding="async"
-    />
-    <video
-      class="gm-hero__bg-video"
-      autoplay
-      muted
-      loop
-      playsinline
-      preload="metadata"
-      poster="/images/hero/hero-bg.webp"
-      data-hero-bg-video
-    >
-      <source src="/videos/hero-bg.mp4" type="video/mp4" />
-    </video>
-  </div>
+<div class="gm-hero-shell">
+  <div class="gm-hero" data-landing-hero>
+    <!-- CAPA 0: Patrón line-art sutil de dulces inspirado en el empaque físico -->
+    <div class="gm-hero__pattern" aria-hidden="true"></div>
 
-  <!-- ========================================================================
-       CAPA 1: CAPA TRANSLÚCIDA BLANCA ENCIMA DEL VIDEO DE FONDO
-       Edita su opacidad y desenfoque en `--hero-overlay-color` y
-       `--hero-overlay-blur` dentro de `<style>`.
-       ======================================================================== -->
-  <div class="gm-hero__bg-overlay" aria-hidden="true"></div>
+    <!-- CAPA 1: Halo luminoso celeste y rosado detrás del envase 3D flotante -->
+    <div class="gm-hero__glow" aria-hidden="true"></div>
 
-  <!-- ========================================================================
-       CAPA 2: CONTENIDO PRINCIPAL DEL HERO (POR ENCIMA DEL VIDEO Y LA CAPA)
-       ======================================================================== -->
-  <div class="gm-container gm-hero__grid">
-    <!-- COLUMNA IZQUIERDA (ARRIBA EN MÓVIL): TITULAR, LEMA Y CTA -->
-    <div class="gm-hero__content">
-      <span class="gm-hero__eyebrow">
-        <span class="gm-hero__dot" aria-hidden="true"></span>
-        {BRAND_CONFIG.tagline}
-      </span>
+    <!-- CAPA 2: Contenido principal en 2 columnas -->
+    <div class="gm-container gm-hero__grid">
+      <!-- COLUMNA IZQUIERDA: TITULAR, VALOR Y CTAs DIRECTOS -->
+      <div class="gm-hero__content">
+        <h1 class="gm-hero__title">
+          Más de 100 sabores de gomitas y maní armados a tu pinta
+        </h1>
 
-      <h1 class="gm-hero__title">
-        Arma tus bolsas de gomitas y maní por gramos
-      </h1>
+        <p class="gm-hero__subtitle">
+          Lleva bolsitas individuales de <strong>80 g a $1.000</strong> o arma tu mix
+          personalizado desde <strong>500 g hasta 3 kg</strong> con tus sabores dulces,
+          ácidos o salados favoritos.
+        </p>
 
-      <p class="gm-hero__subtitle">
-        Elige desde una bolsita individual de <strong>80 g</strong> hasta mixes de
-        <strong>3 kg</strong> con tus sabores dulces, ácidos o salados favoritos.
-        {BUSINESS_RULES.shippingNote}
-      </p>
-
-      <div class="gm-hero__actions">
-        <a href="#catalogo" class="gm-hero__cta">
-          Explorar catálogo
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14" />
-            <path d="m13 6 6 6-6 6" />
-          </svg>
-        </a>
-
-        <a href="#quienes-somos" class="gm-hero__secondary">
-          Nuestra historia
-        </a>
-      </div>
-
-      <ul class="gm-hero__highlights" aria-label="Beneficios principales">
-        <li class="gm-hero__pill">80 g a 3 kg</li>
-        <li class="gm-hero__pill">Gomitas y Maní</li>
-        <li class="gm-hero__pill">Envío {BUSINESS_RULES.shippingCarrier}</li>
-      </ul>
-    </div>
-
-    <!-- COLUMNA DERECHA (ABAJO EN MÓVIL): VISOR 3D INTERACTIVO DEL EMPAQUE -->
-    <div class="gm-hero__media-wrap">
-      <div class="gm-hero__media-frame" data-hero-media-frame>
-        <!-- Aquí empieza el modelo 3d envase gomanía
-             Props configurables:
-             - showControls={false} : oculta la barra inferior de botones
-             - showHint={true}      : muestra/oculta la pista superior "Arrastra para girar 360°..."
-             - transparent={true}   : fondo transparente + oculta visualmente la card contenedora -->
-        <Pouch3DViewer showControls={false} showHint={true} transparent={false}>
-          <div slot="fallback" class="gm-hero__fallback" data-hero-fallback>
-            <div class="gm-hero__fallback-badge">Vista previa del empaque</div>
-
-            <!-- Ilustración decorativa a color estilo GoManía (nunca B/N) -->
+        <div class="gm-hero__actions">
+          <a href="#armador-mix" class="gm-hero__cta">
+            <span>Arma tu bolsa</span>
             <svg
-              class="gm-hero__fallback-art"
-              viewBox="0 0 320 220"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
               fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              role="img"
-              aria-label="Ilustración decorativa de bolsas y sabores GoManía SpA"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
-              <rect x="16" y="16" width="288" height="188" rx="28" fill="#FFFFFF" fill-opacity="0.92" />
-              <circle cx="72" cy="70" r="28" fill="#FFE5EC" />
-              <circle cx="248" cy="152" r="34" fill="#E6F7FE" />
-              <!-- Bolsa Doypack estilizada a color -->
-              <rect x="108" y="34" width="104" height="148" rx="18" fill="#F44870" />
-              <rect x="118" y="46" width="84" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.35" />
-              <!-- Ventana central transparente simulada -->
-              <rect x="122" y="84" width="76" height="64" rx="14" fill="#FFF2F5" stroke="#FFFFFF" stroke-width="3" />
-              <!-- Gomitas y maníes de colores dentro de la ventana -->
-              <circle cx="144" cy="112" r="11" fill="#28AAE1" />
-              <circle cx="164" cy="122" r="12" fill="#F44870" />
-              <circle cx="178" cy="106" r="10" fill="#C89D70" />
-              <circle cx="152" cy="130" r="8" fill="#15803D" />
-              <!-- Sello G&M en esquina superior izquierda -->
-              <circle cx="130" cy="68" r="13" fill="#28AAE1" stroke="#FFFFFF" stroke-width="2" />
-              <text
-                x="130"
-                y="72"
-                text-anchor="middle"
-                font-family="Fredoka, sans-serif"
-                font-weight="700"
-                font-size="9"
-                fill="#FFFFFF"
-              >G&amp;M</text>
-              <text
-                x="160"
-                y="170"
-                text-anchor="middle"
-                font-family="Fredoka, sans-serif"
-                font-weight="700"
-                font-size="13"
-                fill="#FFFFFF"
-              >GoManía</text>
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
             </svg>
+          </a>
 
-            <p class="gm-hero__fallback-caption">
-              {BRAND_CONFIG.shortName} · {BRAND_CONFIG.tagline}
-            </p>
+          <a href="#catalogo" class="gm-hero__secondary">
+            Explorar sabores
+          </a>
+        </div>
+
+        <!-- Franja limpia con fotografía real de dulces + sello de marca y envío -->
+        <div class="gm-hero__proof">
+          <div class="gm-hero__candy-strip" aria-hidden="true">
+            <img
+              src="/images/hero/hero-bg.webp"
+              alt=""
+              width="160"
+              height="56"
+              fetchpriority="high"
+              decoding="async"
+            />
           </div>
-        </Pouch3DViewer>
-        <!-- Aquí termina el modelo 3d envase gomanía -->
+          <p class="gm-hero__shipping-copy">
+            <strong>Despachos a todo Chile.</strong> {BUSINESS_RULES.shippingNote}
+          </p>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: VISOR 3D FLOTANTE TRANSPARENTE + MASCOTA A STICKER -->
+      <div class="gm-hero__media-wrap">
+        <!-- Insignia flotante con la mascota favorita "A" en estilo sticker -->
+        <div class="gm-hero__mascot-badge" aria-hidden="true">
+          <BrandMarkA variant="sticker" size={64} bounce={true} />
+          <span class="gm-hero__mascot-tag">80 g · $1.000</span>
+        </div>
+
+        <div class="gm-hero__media-frame" data-hero-media-frame>
+          <Pouch3DViewer showControls={false} showHint={true} transparent={true}>
+            <div slot="fallback" class="gm-hero__fallback" data-hero-fallback>
+              <BrandMarkA variant="sticker" size={96} />
+              <p class="gm-hero__fallback-caption">
+                {BRAND_CONFIG.shortName} · {BRAND_CONFIG.tagline}
+              </p>
+            </div>
+          </Pouch3DViewer>
+        </div>
       </div>
     </div>
   </div>
 
-  <a href="#armador-mix" class="gm-hero__scroll-cue" aria-label="Ir al armador de bolsas">
-    <span>Arma tu mix abajo</span>
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.4"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 5v14" />
-      <path d="m19 12-7 7-7-7" />
-    </svg>
-  </a>
+  <!-- Separador festoneado tipo toldo de dulcería (inspirado en el paquete real) -->
+  <AwningDivider topColor="var(--bg-hero)" bottomColor="var(--bg-canvas)" height={26} />
 </div>
 
-<script>
-  /**
-   * Manejo seguro de medios del Hero:
-   * 1) Video de fondo (`data-hero-bg-video`): si todavía no subes
-   *    `public/videos/hero-bg.mp4` o falla su carga, lo oculta limpiamente
-   *    manteniendo el fondo de respaldo con la capa translúcida blanca.
-   * 2) Tarjeta derecha (`data-hero-media`): activa fallback si falla la carga.
-   */
-  const heroRoot = document.querySelector<HTMLElement>('[data-landing-hero]');
-
-  if (heroRoot) {
-    // --- 1. Video de fondo full-bleed (100dvw x 100dvh) ---
-    const bgVideo = heroRoot.querySelector<HTMLVideoElement>('[data-hero-bg-video]');
-    const bgSource = bgVideo?.querySelector<HTMLSourceElement>('source');
-
-    if (bgVideo) {
-      const hideBgVideo = (): void => {
-        bgVideo.hidden = true;
-      };
-      const showBgVideo = (): void => {
-        bgVideo.hidden = false;
-      };
-
-      bgVideo.addEventListener('loadeddata', showBgVideo, { once: true });
-      bgVideo.addEventListener('error', hideBgVideo, { once: true });
-      bgSource?.addEventListener('error', hideBgVideo, { once: true });
-    }
-
-    // --- 2. Fallback del slot multimedia derecho ---
-    const mediaEl = heroRoot.querySelector<HTMLImageElement | HTMLVideoElement>('[data-hero-media]');
-    const fallbackEl = heroRoot.querySelector<HTMLElement>('[data-hero-fallback]');
-
-    if (mediaEl && fallbackEl) {
-      const activateFallback = (): void => {
-        mediaEl.hidden = true;
-        fallbackEl.classList.remove('is-hidden');
-      };
-
-      const activateMedia = (): void => {
-        mediaEl.hidden = false;
-        fallbackEl.classList.add('is-hidden');
-      };
-
-      if (mediaEl instanceof HTMLImageElement) {
-        if (mediaEl.complete) {
-          if (mediaEl.naturalWidth > 0) activateMedia();
-          else activateFallback();
-        } else {
-          mediaEl.addEventListener('load', activateMedia, { once: true });
-          mediaEl.addEventListener('error', activateFallback, { once: true });
-        }
-      } else {
-        mediaEl.addEventListener('loadeddata', activateMedia, { once: true });
-        mediaEl.addEventListener('error', activateFallback, { once: true });
-      }
-    }
-  }
-</script>
-
 <style>
-  /* Contenedor principal del Hero: pantalla completa 100dvw x 100dvh */
-  .gm-hero {
-    /* EDITABLE: Opacidad y desenfoque de la capa translúcida blanca sobre el video */
-    --hero-overlay-color: rgba(255, 255, 255, 0.72);
-    --hero-overlay-blur: 2px;
+  .gm-hero-shell {
+    position: relative;
+    background-color: var(--bg-canvas);
+  }
 
+  .gm-hero {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    width: 100dvw;
-    max-width: 100%;
-    min-height: 100dvh;
+    width: 100%;
+    min-height: calc(100dvh - 26px);
     display: flex;
     align-items: center;
-    background-color: var(--bg-hero);
-    color: var(--text-main);
-    /* Espacio superior seguro para que el Header fijo nunca tape el contenido */
-    padding-top: calc(var(--gm-header-height, 68px) + var(--space-8));
-    padding-bottom: var(--space-12);
-    border-bottom: var(--border-width) solid var(--border-color);
+    background: radial-gradient(
+      circle at 78% 42%,
+      #FF7091 0%,
+      var(--bg-hero) 52%,
+      #E63D65 100%
+    );
+    color: #FFFFFF;
+    padding-top: calc(var(--gm-header-height, 70px) + var(--space-8));
+    padding-bottom: var(--space-10);
   }
 
-  /* CAPA 0: Video de fondo cubriendo el 100% del Hero */
-  .gm-hero__bg-media {
+  /* Patrón line-art sutil de gomitas y maníes (como el fondo del empaque físico) */
+  .gm-hero__pattern {
     position: absolute;
     inset: 0;
     z-index: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
+    opacity: 0.14;
     pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 38c-6-8-18-4-16 6 2 8 12 8 16 2 4 6 14 6 16-2 2-10-10-14-16-6Z'/%3E%3Ccircle cx='122' cy='34' r='11'/%3E%3Ccircle cx='122' cy='34' r='4.5'/%3E%3Cpath d='M92 98c-10-6-4-20 8-18 6 1 8-6 15-7 10-1 14 9 9 18-5 9-20 13-32 7Z'/%3E%3Cellipse cx='36' cy='124' rx='14' ry='8' transform='rotate(-22 36 124)'/%3E%3Cpath d='M134 128c-5-6-13-2-13 5 0 6 9 10 13 13 4-3 13-7 13-13 0-7-8-11-13-5Z'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
   }
 
-  .gm-hero__bg-image,
-  .gm-hero__bg-video {
+  /* Halo celeste del PDF detrás de la bolsa 3D para darle profundidad editorial */
+  .gm-hero__glow {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-    display: block;
-  }
-
-  .gm-hero__bg-video[hidden] {
-    display: none;
-  }
-
-  /* CAPA 1: Velo translúcido suave encima del fondo (más claro tras el texto y más vivo hacia la derecha) */
-  .gm-hero__bg-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(
-      105deg,
-      rgba(255, 250, 252, 0.84) 0%,
-      rgba(255, 245, 249, 0.72) 48%,
-      rgba(255, 255, 255, 0.52) 100%
+    right: -8%;
+    top: 18%;
+    width: min(560px, 85vw);
+    height: min(560px, 85vw);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(0, 174, 239, 0.36) 0%,
+      rgba(255, 255, 255, 0.16) 44%,
+      transparent 72%
     );
-    backdrop-filter: blur(var(--hero-overlay-blur));
-    -webkit-backdrop-filter: blur(var(--hero-overlay-blur));
+    z-index: 0;
     pointer-events: none;
   }
 
-  /* CAPA 2: Contenido principal por encima del velo blanco */
   .gm-hero__grid {
     position: relative;
     z-index: 2;
@@ -343,55 +187,38 @@ import Pouch3DViewer from './Pouch3DViewer.astro';
 
   .gm-hero__content {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-5);
     justify-items: start;
   }
 
-  /* Píldora superior con el lema "Más de 100 sabores" */
-  .gm-hero__eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-pill);
-    background-color: var(--bg-surface);
-    color: var(--brand-pink-dark);
-    border: var(--border-width) solid var(--border-color);
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: 700;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .gm-hero__dot {
-    width: 10px;
-    height: 10px;
-    border-radius: var(--radius-pill);
-    background-color: var(--brand-sky);
-  }
-
-  /* Titular en alto contraste sobre la capa translúcida blanca */
   .gm-hero__title {
     font-size: var(--text-hero);
-    font-weight: 700;
-    color: var(--text-main);
-    max-width: 16ch;
+    font-weight: 800;
+    line-height: 1.03;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+    max-width: 14ch;
+    text-shadow: 0 4px 20px rgba(130, 14, 48, 0.18);
   }
 
   .gm-hero__subtitle {
-    font-size: var(--text-lg);
-    color: var(--text-main);
-    max-width: 52ch;
-    opacity: 0.9;
+    font-size: clamp(1.02rem, 1.8vw, 1.18rem);
+    line-height: 1.55;
+    color: #FFF4F7;
+    max-width: 48ch;
   }
 
-  /* Botonera CTA mobile-first (zona del pulgar >= 44px) */
+  .gm-hero__subtitle strong {
+    color: #FFFFFF;
+    font-weight: 700;
+  }
+
   .gm-hero__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    margin-top: var(--space-2);
+    margin-top: var(--space-1);
   }
 
   .gm-hero__cta {
@@ -399,215 +226,48 @@ import Pouch3DViewer from './Pouch3DViewer.astro';
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    min-height: 48px;
-    padding: var(--space-3) var(--space-6);
+    min-height: 52px;
+    padding: 0 var(--space-6);
     border-radius: var(--radius-pill);
-    background-color: var(--cta-primary);
-    color: var(--cta-primary-text);
-    border: var(--border-width) solid var(--border-color);
+    background-color: #1C1624;
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
     font-family: var(--font-display);
     font-size: var(--text-lg);
-    font-weight: 600;
-    box-shadow: var(--shadow-md);
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+    font-weight: 700;
+    box-shadow: 0 12px 28px rgba(28, 22, 36, 0.24);
+    transition:
+      background-color var(--transition-fast),
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
   }
 
   .gm-hero__cta:hover {
-    background-color: var(--cta-primary-hover);
+    background-color: var(--brand-sky-dark);
     transform: translateY(-2px);
+    box-shadow: 0 16px 34px rgba(28, 22, 36, 0.30);
   }
 
   .gm-hero__secondary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 48px;
-    padding: var(--space-3) var(--space-5);
+    min-height: 52px;
+    padding: 0 var(--space-5);
     border-radius: var(--radius-pill);
-    background-color: var(--bg-surface);
-    color: var(--text-main);
-    border: var(--border-width) solid var(--border-color);
+    background-color: #FFFFFF;
+    color: #1C1624;
+    border: 2px solid #FFFFFF;
+    font-family: var(--font-body);
     font-weight: 700;
     font-size: var(--text-sm);
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 8px 20px rgba(130, 14, 48, 0.16);
     transition: background-color var(--transition-fast), transform var(--transition-fast);
   }
 
   .gm-hero__secondary:hover {
     background-color: var(--brand-sky-soft);
-    transform: translateY(-1px);
-  }
-
-  /* Chips informativos rápidos */
-  .gm-hero__highlights {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    list-style: none;
-    margin: var(--space-2) 0 0;
-    padding: 0;
-  }
-
-  .gm-hero__pill {
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-pill);
-    background-color: var(--brand-sky-soft);
-    color: var(--text-main);
-    border: var(--border-width) solid var(--border-color);
-    font-size: var(--text-xs);
-    font-weight: 700;
-  }
-
-  .gm-hero__pill:nth-child(1) {
-    background-color: var(--brand-pink-soft);
-    color: var(--brand-pink-dark);
-  }
-
-  .gm-hero__pill:nth-child(2) {
-    background-color: var(--candy-lilac-bg, #EDE9FE);
-    color: var(--candy-lilac-text, #5B21B6);
-  }
-
-  .gm-hero__pill:nth-child(3) {
-    background-color: var(--candy-mint-bg, #D1FAE5);
-    color: var(--candy-mint-text, #065F46);
-  }
-
-  /* Marco contenedor del visor 3D del envase GoManía */
-  .gm-hero__media-wrap {
-    width: 100%;
-    padding-inline: 40px;
-  }
-
-  .gm-hero__media-frame {
-    position: relative;
-    width: 100%;
-    max-width: 450px;
-    margin-inline: auto;
-    height: 440px;
-    min-height: 440px;
-    border-radius: var(--radius-xl);
-    background-color: #ffffff;
-    color: var(--text-main);
-    border: var(--border-width) solid var(--border-color);
-    box-shadow: var(--shadow-lg);
-    overflow: hidden;
-  }
-
-  /* Cuando Pouch3DViewer tiene `transparent={true}`, oculta visualmente la card
-     manteniendo el marco limpio por si se activa el fallback sin WebGL */
-  :global(.gm-hero__media-frame[data-hero-media-frame]:has([data-pouch3d-transparent="true"])) {
-    background-color: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  :global(.gm-hero__media-frame[data-hero-media-frame]:has([data-pouch3d-fallback]:not([hidden]))) {
-    background-color: rgba(255, 255, 255, 0.92);
-    border: var(--border-width) solid var(--border-color);
-    box-shadow: var(--shadow-lg);
-  }
-
-  .gm-hero__media-asset {
-    width: 100%;
-    height: 100%;
-    min-height: 320px;
-    max-height: 440px;
-    object-fit: cover;
-    border-radius: var(--radius-lg);
-  }
-
-  .gm-hero__fallback {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-    text-align: center;
-    width: 100%;
-  }
-
-  .gm-hero__fallback.is-hidden {
-    display: none;
-  }
-
-  .gm-hero__fallback-badge {
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-pill);
-    background-color: var(--brand-pink-soft);
-    color: var(--brand-pink-dark);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .gm-hero__fallback-art {
-    width: min(100%, 320px);
-    height: auto;
-  }
-
-  .gm-hero__fallback-caption {
-    font-family: var(--font-display);
-    font-size: var(--text-base);
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-
-  /* Escritorio (>= 1024px): 2 columnas — texto a la izquierda, media a la derecha */
-  @media (min-width: 1024px) {
-    .gm-hero {
-      padding-top: calc(var(--gm-header-height, 68px) + var(--space-12));
-      padding-bottom: var(--space-12);
-    }
-
-    .gm-hero__grid {
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: var(--space-12);
-    }
-
-    .gm-hero__media-wrap {
-      padding-inline: 0;
-    }
-
-    .gm-hero__media-frame {
-      height: 520px;
-      min-height: 520px;
-    }
-  }
-
-  /* Animaciones modernas del Hero (entrada escalonada + indicador flotante) */
-  .gm-hero__eyebrow {
-    animation: gm-hero-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
-  }
-
-  .gm-hero__title {
-    animation: gm-hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
-  }
-
-  .gm-hero__subtitle {
-    animation: gm-hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
-  }
-
-  .gm-hero__actions {
-    animation: gm-hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) 250ms both;
-  }
-
-  .gm-hero__highlights {
-    animation: gm-hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both;
-  }
-
-  .gm-hero__media-wrap {
-    animation: gm-hero-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
-  }
-
-  @keyframes gm-hero-rise {
-    0% {
-      opacity: 0;
-      transform: translateY(18px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    transform: translateY(-2px);
   }
 
   .gm-hero__cta:active,
@@ -615,53 +275,148 @@ import Pouch3DViewer from './Pouch3DViewer.astro';
     transform: scale(0.97);
   }
 
-  .gm-hero__pill {
-    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease;
+  /* Banda real de textura de dulces + envío claro (cero pills arcoíris genéricas) */
+  .gm-hero__proof {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    padding: 8px 14px 8px 8px;
+    border-radius: var(--radius-pill);
+    background-color: rgba(28, 22, 36, 0.20);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    max-width: 100%;
   }
 
-  .gm-hero__pill:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-sm);
+  .gm-hero__candy-strip {
+    width: 72px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    border: 2px solid #FFFFFF;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(28, 22, 36, 0.18);
   }
 
-  .gm-hero__scroll-cue {
-    display: none;
+  .gm-hero__candy-strip img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gm-hero__shipping-copy {
+    font-size: 0.84rem;
+    line-height: 1.35;
+    color: #FFF4F7;
+  }
+
+  .gm-hero__shipping-copy strong {
+    color: #FFFFFF;
+  }
+
+  /* Columna derecha: envase 3D flotando libre sin caja rectangular */
+  .gm-hero__media-wrap {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .gm-hero__mascot-badge {
+    position: absolute;
+    top: 8px;
+    left: 4%;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transform: rotate(-7deg);
+    pointer-events: none;
+  }
+
+  .gm-hero__mascot-tag {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background-color: #FFFFFF;
+    color: #1C1624;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--shadow-sticker);
+  }
+
+  .gm-hero__media-frame {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    height: 420px;
+    min-height: 420px;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .gm-hero__fallback {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    text-align: center;
+    padding: var(--space-6);
+    border-radius: var(--radius-xl);
+    background-color: rgba(255, 255, 255, 0.16);
+    border: 2px solid rgba(255, 255, 255, 0.36);
+  }
+
+  .gm-hero__fallback-caption {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+
+  /* Única coreografía de entrada intencional en la carga del Hero */
+  .gm-hero__content {
+    animation: gm-hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gm-hero__media-wrap {
+    animation: gm-hero-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+  }
+
+  @keyframes gm-hero-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   @media (min-width: 1024px) {
-    .gm-hero__scroll-cue {
-      position: absolute;
-      left: 50%;
-      bottom: 18px;
-      transform: translateX(-50%);
-      z-index: 3;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      border-radius: var(--radius-pill);
-      background-color: rgba(255, 255, 255, 0.88);
-      border: 1px solid rgba(24, 24, 27, 0.08);
-      color: var(--text-main);
-      font-size: 0.78rem;
-      font-weight: 700;
-      box-shadow: var(--shadow-sm);
-      animation: gm-scroll-cue-float 2.2s ease-in-out infinite;
-      transition: background-color var(--transition-fast), color var(--transition-fast);
+    .gm-hero {
+      padding-top: calc(var(--gm-header-height, 70px) + var(--space-10));
+      padding-bottom: var(--space-12);
     }
 
-    .gm-hero__scroll-cue:hover {
-      background-color: var(--brand-pink);
-      color: #FFFFFF;
+    .gm-hero__grid {
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: var(--space-10);
     }
-  }
 
-  @keyframes gm-scroll-cue-float {
-    0%, 100% {
-      transform: translate(-50%, 0);
+    .gm-hero__media-frame {
+      height: 540px;
+      min-height: 540px;
+      max-width: 500px;
     }
-    50% {
-      transform: translate(-50%, 5px);
+
+    .gm-hero__mascot-badge {
+      top: 18px;
+      left: 0;
     }
   }
 </style>

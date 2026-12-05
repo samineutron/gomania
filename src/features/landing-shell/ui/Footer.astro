@@ -2,164 +2,143 @@
 /**
  * ============================================================================
  * QUÉ HACE:
- * Pie de página global (Footer) de GoManía SpA:
- * - Logo horizontal a color (con fallback SVG a color, nunca B/N).
- * - Enlaces rápidos de navegación interna.
- * - Iconos SVG inline accesibles para TikTok, Instagram y Facebook leídos
- *   desde `src/shared/config.ts`.
- * - Vista 100% pública (sin enlaces de administración).
+ * Pie de página global (Footer) de GoManía SpA con separador festoneado de
+ * dulcería (`AwningDivider`), logo horizontal oficial a color, firma con la
+ * mascota favorita "A", navegación, redes sociales y botón flotante discreto
+ * de WhatsApp (requerimiento §14).
  *
  * QUÉ PUEDES EDITAR AQUÍ:
- * - Actualiza las URLs reales de TikTok, Instagram y Facebook en
- *   `SOCIAL_LINKS` dentro de `src/shared/config.ts`.
- * - Los colores responden automáticamente a `data-theme` en `tokens.css`.
+ * - Enlaces de TikTok, Instagram, Facebook y WhatsApp en `src/shared/config.ts`.
+ * - Colores responden automáticamente a `data-theme` en `src/shared/tokens.css`.
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Lee `BRAND_CONFIG` y `SOCIAL_LINKS` desde `src/shared/config.ts`.
- * - Usa `NAV_ITEMS` desde `../logic/landing-helpers.ts`.
+ * - Compone `AwningDivider.astro` y `BrandMarkA.astro`.
  * ============================================================================
  */
 import { BRAND_CONFIG, SOCIAL_LINKS } from '../../../shared/config';
-import { NAV_ITEMS } from '../logic/landing-helpers';
+import AwningDivider from '../../../shared/AwningDivider.astro';
+import BrandMarkA from '../../../shared/BrandMarkA.astro';
+import { buildWhatsAppContactUrl, NAV_ITEMS } from '../logic/landing-helpers';
 
 const currentYear = new Date().getFullYear();
+const whatsappHref = buildWhatsAppContactUrl(SOCIAL_LINKS.whatsappNumber);
 ---
 
-<footer class="gm-footer" data-landing-footer>
-  <div class="gm-container gm-footer__grid">
-    <!-- Columna 1: Identidad de marca a color -->
-    <div class="gm-footer__brand-col">
-      <a href="#inicio" class="gm-footer__brand" aria-label={`Volver al inicio de ${BRAND_CONFIG.name}`}>
-        <img
-          src={BRAND_CONFIG.logoHorizontalUrl}
-          alt={BRAND_CONFIG.name}
-          class="gm-footer__logo-img"
-          width="172"
-          height="42"
-          loading="lazy"
-          decoding="async"
-          data-footer-logo-img
-        />
-        <!-- Fallback a color mientras no exista el PNG definitivo -->
-        <span class="gm-footer__logo-fallback" data-footer-logo-fallback aria-hidden="true">
-          <svg
-            width="168"
-            height="42"
-            viewBox="0 0 168 42"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            role="img"
+<div class="gm-footer-wrap">
+  <!-- Transición festoneada hacia el pie de página -->
+  <AwningDivider topColor="var(--bg-canvas)" bottomColor="var(--bg-footer)" height={24} />
+
+  <footer class="gm-footer" data-landing-footer>
+    <div class="gm-container gm-footer__grid">
+      <!-- Columna 1: Identidad de marca + mascota favorita A -->
+      <div class="gm-footer__brand-col">
+        <a href="#inicio" class="gm-footer__brand" aria-label={`Volver al inicio de ${BRAND_CONFIG.name}`}>
+          <img
+            src={BRAND_CONFIG.logoHorizontalUrl}
+            alt={BRAND_CONFIG.name}
+            class="gm-footer__logo-img"
+            width="172"
+            height="48"
+            loading="lazy"
+            decoding="async"
+            data-footer-logo-img
+          />
+          <span class="gm-footer__logo-fallback" data-footer-logo-fallback hidden aria-hidden="true">
+            <BrandMarkA variant="white" size={40} />
+            <span>GoManía</span>
+          </span>
+        </a>
+        <p class="gm-footer__desc">
+          {BRAND_CONFIG.tagline}. Bolsas armadas a tu pinta con gomitas y maní,
+          despachadas a todo Chile por Blue Express.
+        </p>
+      </div>
+
+      <!-- Columna 2: Enlaces rápidos -->
+      <nav class="gm-footer__nav" aria-label="Enlaces del pie de página">
+        <h3 class="gm-footer__heading">Navegación</h3>
+        <ul class="gm-footer__links">
+          {NAV_ITEMS.map((item) => (
+            <li>
+              <a href={item.href} class="gm-footer__link">{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <!-- Columna 3: Redes sociales -->
+      <div class="gm-footer__social-col">
+        <h3 class="gm-footer__heading">Síguenos</h3>
+        <div class="gm-footer__socials">
+          <a
+            href={SOCIAL_LINKS.tiktok}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gm-footer__social-btn"
+            aria-label="TikTok de GoManía"
           >
-            <rect x="1" y="2" width="38" height="38" rx="12" fill="#FFFFFF" stroke="#28AAE1" stroke-width="2" />
-            <circle cx="31" cy="10" r="5" fill="#28AAE1" />
-            <text
-              x="20"
-              y="26"
-              text-anchor="middle"
-              font-family="Fredoka, sans-serif"
-              font-weight="700"
-              font-size="13"
-              fill="#F44870"
-            >G&amp;M</text>
-            <text
-              x="48"
-              y="24"
-              font-family="Fredoka, sans-serif"
-              font-weight="700"
-              font-size="20"
-              fill="#FFFFFF"
-            >GoManía</text>
-            <text
-              x="49"
-              y="36"
-              font-family="Plus Jakarta Sans, sans-serif"
-              font-weight="700"
-              font-size="8.5"
-              letter-spacing="0.8"
-              fill="#E6F7FE"
-            >MÁS DE 100 SABORES</text>
-          </svg>
-        </span>
-      </a>
-      <p class="gm-footer__desc">
-        {BRAND_CONFIG.tagline}. Bolsas armadas a tu gusto con gomitas y maní,
-        despachadas a todo Chile por Blue Express.
-      </p>
-    </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19.6 6.7a4.9 4.9 0 0 1-3.9-4.5V2h-3.4v13.2a2.9 2.9 0 1 1-2-2.8V8.9a6.3 6.3 0 1 0 5.4 6.2V8.7a8.2 8.2 0 0 0 4.8 1.5V6.8c-.3 0-.6 0-.9-.1Z" />
+            </svg>
+            <span>TikTok</span>
+          </a>
 
-    <!-- Columna 2: Enlaces rápidos -->
-    <nav class="gm-footer__nav" aria-label="Enlaces del pie de página">
-      <h3 class="gm-footer__heading">Navegación</h3>
-      <ul class="gm-footer__links">
-        {NAV_ITEMS.map((item) => (
-          <li>
-            <a href={item.href} class="gm-footer__link">{item.label}</a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+          <a
+            href={SOCIAL_LINKS.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gm-footer__social-btn"
+            aria-label="Instagram de GoManía"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Instagram</span>
+          </a>
 
-    <!-- Columna 3: Redes sociales (SVG inline: TikTok, Instagram, Facebook) -->
-    <div class="gm-footer__social-col">
-      <h3 class="gm-footer__heading">Síguenos</h3>
-      <div class="gm-footer__socials">
-        <!-- TikTok -->
-        <a
-          href={SOCIAL_LINKS.tiktok}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="gm-footer__social-btn"
-          aria-label="TikTok de GoManía"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M19.6 6.7a4.9 4.9 0 0 1-3.9-4.5V2h-3.4v13.2a2.9 2.9 0 1 1-2-2.8V8.9a6.3 6.3 0 1 0 5.4 6.2V8.7a8.2 8.2 0 0 0 4.8 1.5V6.8c-.3 0-.6 0-.9-.1Z" />
-          </svg>
-          <span>TikTok</span>
-        </a>
-
-        <!-- Instagram -->
-        <a
-          href={SOCIAL_LINKS.instagram}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="gm-footer__social-btn"
-          aria-label="Instagram de GoManía"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <circle cx="12" cy="12" r="4" />
-            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-          </svg>
-          <span>Instagram</span>
-        </a>
-
-        <!-- Facebook -->
-        <a
-          href={SOCIAL_LINKS.facebook}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="gm-footer__social-btn"
-          aria-label="Facebook de GoManía"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.6c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V21h3.3Z" />
-          </svg>
-          <span>Facebook</span>
-        </a>
+          <a
+            href={SOCIAL_LINKS.facebook}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gm-footer__social-btn"
+            aria-label="Facebook de GoManía"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.6c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V21h3.3Z" />
+            </svg>
+            <span>Facebook</span>
+          </a>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="gm-container gm-footer__bottom">
-    <p>© {currentYear} {BRAND_CONFIG.name}. Todos los derechos reservados.</p>
-  </div>
-</footer>
+    <div class="gm-container gm-footer__bottom">
+      <div class="gm-footer__signature">
+        <BrandMarkA variant="white" size={28} />
+        <p>© {currentYear} {BRAND_CONFIG.name} · Valparaíso, Chile. Todos los derechos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Acceso rápido flotante a WhatsApp (ubicado a la izquierda para no chocar con toasts ni barra móvil) -->
+  <a
+    href={whatsappHref}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="gm-wa-fab"
+    aria-label="Chatear por WhatsApp con GoManía"
+  >
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.76 14.01c-.24.68-1.4 1.3-1.94 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.83 2.02.9 2.17.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.14 1.01 2.09 1.33 2.39 1.48.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.02.96.3.15.49.22.56.34.07.13.07.72-.17 1.4Z" />
+    </svg>
+    <span class="gm-wa-fab__label">WhatsApp</span>
+  </a>
+</div>
 
 <script>
-  /**
-   * Fallback automático del logo a color en el Footer mientras no exista
-   * el PNG definitivo en `public/images/brand/logo-horizontal-color.png`.
-   */
   const footerRoot = document.querySelector<HTMLElement>('[data-landing-footer]');
 
   if (footerRoot) {
@@ -188,13 +167,21 @@ const currentYear = new Date().getFullYear();
 </script>
 
 <style>
-  /* Usamos --bg-footer y --cta-primary-text (#FFFFFF en los 3 temas) para asegurar contraste AA+ */
+  .gm-footer-wrap {
+    position: relative;
+  }
+
   .gm-footer {
     background-color: var(--bg-footer);
-    color: var(--cta-primary-text);
+    color: #FFFFFF;
     padding-top: var(--space-12);
-    padding-bottom: var(--space-8);
-    border-top: var(--border-width) solid var(--border-color);
+    padding-bottom: calc(var(--space-10) + 48px);
+  }
+
+  @media (min-width: 1024px) {
+    .gm-footer {
+      padding-bottom: var(--space-8);
+    }
   }
 
   .gm-footer__grid {
@@ -202,7 +189,7 @@ const currentYear = new Date().getFullYear();
     grid-template-columns: 1fr;
     gap: var(--space-8);
     padding-bottom: var(--space-8);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
   }
 
   .gm-footer__brand-col {
@@ -218,9 +205,18 @@ const currentYear = new Date().getFullYear();
   }
 
   .gm-footer__logo-img {
-    height: 42px;
+    height: 46px;
     width: auto;
     object-fit: contain;
+  }
+
+  .gm-footer__logo-fallback {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 800;
   }
 
   .gm-footer__logo-img[hidden],
@@ -231,11 +227,13 @@ const currentYear = new Date().getFullYear();
   .gm-footer__desc {
     max-width: 38ch;
     font-size: var(--text-sm);
-    opacity: 0.92;
+    color: rgba(255, 240, 245, 0.86);
+    line-height: 1.6;
   }
 
   .gm-footer__heading {
     font-size: var(--text-lg);
+    color: #FFFFFF;
     margin-bottom: var(--space-3);
   }
 
@@ -244,21 +242,21 @@ const currentYear = new Date().getFullYear();
     margin: 0;
     padding: 0;
     display: grid;
-    gap: var(--space-1);
+    gap: 2px;
   }
 
   .gm-footer__link {
     display: inline-flex;
     align-items: center;
-    min-height: var(--touch-min);
+    min-height: 40px;
     font-size: var(--text-sm);
     font-weight: 600;
-    opacity: 0.92;
-    transition: opacity var(--transition-fast);
+    color: rgba(255, 240, 245, 0.88);
+    transition: color var(--transition-fast);
   }
 
   .gm-footer__link:hover {
-    opacity: 1;
+    color: #FFFFFF;
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -276,31 +274,79 @@ const currentYear = new Date().getFullYear();
     min-height: var(--touch-min);
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-pill);
-    background-color: var(--bg-surface);
-    color: var(--text-main);
-    border: var(--border-width) solid var(--border-color);
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
     font-size: var(--text-sm);
     font-weight: 700;
-    box-shadow: var(--shadow-sm);
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
   }
 
   .gm-footer__social-btn:hover {
-    background-color: var(--brand-sky-soft);
-    transform: translateY(-1px);
+    background-color: var(--brand-pink);
+    border-color: var(--brand-pink);
+    transform: translateY(-2px);
   }
 
   .gm-footer__bottom {
-    padding-top: var(--space-5);
+    padding-top: var(--space-6);
     font-size: var(--text-xs);
-    opacity: 0.88;
+    color: rgba(255, 240, 245, 0.82);
+  }
+
+  .gm-footer__signature {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
     text-align: center;
+  }
+
+  /* Botón flotante discreto de WhatsApp */
+  .gm-wa-fab {
+    position: fixed;
+    left: 14px;
+    bottom: 84px;
+    z-index: var(--z-floating-bar, 50);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    background-color: var(--state-success);
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    font-weight: 700;
+    font-size: 0.84rem;
+    box-shadow: var(--shadow-md);
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  .gm-wa-fab:hover {
+    background-color: #166534;
+    transform: translateY(-2px);
+  }
+
+  .gm-wa-fab__label {
+    display: none;
   }
 
   @media (min-width: 768px) {
     .gm-footer__grid {
-      grid-template-columns: 1.3fr 0.8fr 1fr;
+      grid-template-columns: 1.35fr 0.75fr 1fr;
       align-items: start;
+    }
+
+    .gm-wa-fab {
+      left: 20px;
+      bottom: 22px;
+      padding: 0 16px;
+    }
+
+    .gm-wa-fab__label {
+      display: inline;
     }
   }
 </style>

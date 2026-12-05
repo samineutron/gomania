@@ -6,23 +6,26 @@
  * de GoManía SpA. Muestra:
  * - Bolsitas de 80g (mini vista Doypack) y Mixes de 500g a 3kg (mini bolsa Kraft).
  * - Lista de sabores con gramos equitativos, controles +/- cantidad, Editar y Eliminar.
- * - Los 5 estados: ideal, vacío con CTA, carga/rehidratación, alerta de stock
- *   insuficiente y bloqueo del paso al pedido cuando corresponde.
+ * - Los 5 estados: ideal, vacío con la mascota favorita "A" (`BrandMarkA`),
+ *   carga/rehidratación, alerta de stock insuficiente y bloqueo del paso al
+ *   pedido cuando corresponde.
  * - Nota permanente "Envío Blue Express por pagar al recibir".
  *
  * QUÉ PUEDES EDITAR AQUÍ:
  * - Textos visibles del encabezado, estado vacío, nota de envío Blue Express
- *   y botón "Continuar al pedido".
+ *   y botón "Finalizar compra".
  * - Estilos encapsulados al final (todos usan variables de `src/shared/tokens.css`
  *   para responder automáticamente a `data-theme`).
  *
  * CON QUÉ MÓDULO CONECTA:
  * - Montado en `src/pages/index.astro` dentro de `#slot-carrito`.
+ * - Usa `BrandMarkA.astro` desde `src/shared/BrandMarkA.astro`.
  * - Controlado en el navegador por `./carrito.client.ts`.
  * - Escucha `mix:agregadoAlCarrito`, `carrito:abrirDrawer`, `checkout:pedidoCompletado`
  *   y emite `carrito:actualizado` y `carrito:editarItem`.
  * ============================================================================
  */
+import BrandMarkA from '../../../shared/BrandMarkA.astro';
 ---
 
 <aside
@@ -94,21 +97,14 @@
         </div>
       </section>
 
-      {/* ESTADO 2: CARRITO VACÍO CON ILUSTRACIÓN DULCE Y CTA */}
+      {/* ESTADO 2: CARRITO VACÍO CON LA MASCOTA FAVORITA "A" Y CTA */}
       <section class="gm-cart-state-empty" data-cart-state="empty">
         <div class="gm-cart-empty-art" aria-hidden="true">
-          <svg viewBox="0 0 120 120" width="96" height="96">
-            <circle cx="60" cy="60" r="52" fill="var(--bg-canvas, #F4F8FB)" />
-            <rect x="36" y="34" width="48" height="58" rx="12" fill="var(--brand-pink, #F44870)" />
-            <rect x="44" y="52" width="32" height="22" rx="8" fill="var(--bg-surface, #FFFFFF)" />
-            <circle cx="53" cy="63" r="5" fill="var(--brand-sky, #28AAE1)" />
-            <circle cx="67" cy="63" r="5" fill="var(--kraft-bag, #C89D70)" />
-            <line x1="42" y1="43" x2="78" y2="43" stroke="var(--text-on-brand, #FFFFFF)" stroke-width="2.5" stroke-dasharray="4 3" />
-          </svg>
+          <BrandMarkA variant="sticker" size={92} bounce={true} />
         </div>
         <h3 class="gm-cart-empty-title">Tu carrito está vacío</h3>
         <p class="gm-cart-empty-desc">
-          Elige una bolsita de 80g o arma tu mix de 500g hasta 3kg con tus sabores favoritos.
+          Elige una bolsita de 80 g o arma tu mix de 500 g hasta 3 kg con tus sabores favoritos.
         </p>
         <button type="button" class="gm-cart-empty-cta" data-cart-empty-cta>
           Armar mi primera bolsa
@@ -467,7 +463,7 @@
   }
 
   .gm-cart-empty-cta:hover {
-    background: var(--brand-sky, #28AAE1);
+    background: var(--brand-sky-dark, #0073A3);
   }
 
   /* Estado 4: Banner de alerta de stock insuficiente */

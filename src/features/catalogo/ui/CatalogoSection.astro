@@ -28,10 +28,9 @@
     <!-- Encabezado de sección -->
     <header class="gm-cat-header" data-reveal>
       <div class="gm-cat-heading-group">
-        <span class="gm-cat-eyebrow">Catálogo en vivo</span>
         <h2 id="catalogo-heading" class="gm-cat-title">Explora nuestros sabores</h2>
         <p class="gm-cat-subtitle">
-          Elige gomitas dulces o ácidas y maní dulce o salado. Stock actualizado por gramos.
+          Elige gomitas dulces o ácidas y maní dulce o salado con disponibilidad actualizada.
         </p>
       </div>
       <p class="gm-cat-count" data-cat-count aria-live="polite">Cargando sabores...</p>
@@ -243,9 +242,9 @@
   }
 
   #catalogo-module .gm-cat-title {
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: clamp(1.75rem, 4vw, 2.35rem);
-    line-height: 1.15;
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    line-height: 1.1;
     margin: 0;
     color: var(--text-main);
   }
@@ -354,8 +353,8 @@
   }
 
   #catalogo-module .gm-cat-chip--active {
-    background-color: var(--brand-pink);
-    border-color: var(--brand-pink);
+    background-color: var(--brand-pink-dark);
+    border-color: var(--brand-pink-dark);
     color: var(--text-on-brand);
   }
 
@@ -379,8 +378,8 @@
   }
 
   #catalogo-module .gm-cat-subchip--active {
-    background-color: var(--brand-sky);
-    border-color: var(--brand-sky);
+    background-color: var(--brand-sky-dark);
+    border-color: var(--brand-sky-dark);
     color: var(--text-on-brand);
   }
 
@@ -594,15 +593,15 @@
   }
 
   #catalogo-module .gm-cat-card-media[data-category='dulce'] {
-    background-color: #FFF1F5;
+    background-color: var(--brand-pink-soft);
   }
 
   #catalogo-module .gm-cat-card-media[data-category='acido'] {
-    background-color: #FEFCE8;
+    background-color: #F4FCE3;
   }
 
   #catalogo-module .gm-cat-card-media[data-category='salado'] {
-    background-color: #FFF7ED;
+    background-color: var(--kraft-bag-soft);
   }
 
   #catalogo-module .gm-cat-card-img {
@@ -693,8 +692,8 @@
 
   #catalogo-module .gm-cat-card-title {
     margin: 0.15rem 0 0;
-    font-family: var(--font-heading, 'Fredoka', sans-serif);
-    font-size: 0.92rem;
+    font-family: var(--font-display);
+    font-size: 0.96rem;
     line-height: 1.2;
     color: var(--text-main);
   }
@@ -750,7 +749,7 @@
   }
 
   #catalogo-module .gm-cat-action--disponible:hover {
-    background-color: var(--brand-sky);
+    background-color: var(--brand-sky-dark);
     transform: translateY(-1px);
   }
 

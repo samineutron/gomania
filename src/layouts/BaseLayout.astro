@@ -3,9 +3,10 @@
  * ============================================================================
  * QUÉ HACE:
  * Plantilla HTML base para todas las páginas de GoManía SpA. Carga el tema
- * visual activo (`data-theme`), fuentes de Google (`Fredoka` y
- * `Plus Jakarta Sans`), tokens CSS globales, favicon a color `G&M` y
- * metadatos SEO / Open Graph para compartir en WhatsApp, TikTok e Instagram.
+ * visual activo (`data-theme`), fuentes de Google Opción A
+ * (`Bricolage Grotesque` y `Plus Jakarta Sans`), tokens CSS globales, favicon
+ * con la mascota favorita "A" y metadatos SEO / Open Graph para compartir en
+ * WhatsApp, TikTok e Instagram.
  *
  * QUÉ PUEDES EDITAR AQUÍ:
  * - Cambia `theme` por defecto en `src/shared/config.ts` o pásalo como prop
@@ -45,11 +46,11 @@ const ogImageAbsolute = new URL(BRAND_CONFIG.ogImageUrl, BRAND_CONFIG.siteUrl).t
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#F44870" />
+    <meta name="theme-color" content="#F95377" />
 
     <title>{title}</title>
 
-    <!-- Favicon placeholder para el isotipo a color G&M (nunca usar versión B/N) -->
+    <!-- Favicon oficial con el isotipo favorito "A" con gomita (fiel al PDF pág. 8) -->
     <link rel="icon" type="image/svg+xml" href={BRAND_CONFIG.faviconUrl} />
 
     <!-- Metadatos Open Graph (WhatsApp, Instagram, Facebook, TikTok) -->
@@ -65,11 +66,11 @@ const ogImageAbsolute = new URL(BRAND_CONFIG.ogImageUrl, BRAND_CONFIG.siteUrl).t
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageAbsolute} />
 
-    <!-- Google Fonts: Fredoka (títulos juguetones) + Plus Jakarta Sans (lectura) + Inter & Oswald (visor 3D) -->
+    <!-- Google Fonts Opción A: Bricolage Grotesque (títulos expresivos) + Plus Jakarta Sans (lectura UI) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
